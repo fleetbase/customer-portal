@@ -3357,17 +3357,37 @@ body[data-theme='dark'].fleetbase-portal .portal-invoice-notes p {
         grid-template-columns: 1fr;
     }
 
+    .fleetbase-portal .portal-container > .portal-main {
+        align-content: start;
+    }
+
+    /* One row that scrolls sideways, so the page itself starts at the top of the screen */
     .fleetbase-portal .portal-container > .portal-main > .portal-sidebar {
         position: static;
+        display: flex;
+        gap: 0.25rem;
+        min-width: 0;
+        padding: 0.375rem;
+        overflow-x: auto;
+        scrollbar-width: none;
     }
 
     .fleetbase-portal .portal-nav-group {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        flex: none;
+        flex-direction: row;
+        gap: 0.25rem;
+        margin: 0;
+    }
+
+    .fleetbase-portal .portal-nav-group > * {
+        flex: none;
+        margin: 0;
+        white-space: nowrap;
     }
 
     .fleetbase-portal .portal-nav-label {
-        grid-column: 1 / -1;
+        display: none;
     }
 
     .fleetbase-portal .portal-dashboard-hero {
@@ -3404,16 +3424,40 @@ body[data-theme='dark'].fleetbase-portal .portal-invoice-notes p {
         margin-bottom: 1rem;
     }
 
+    .fleetbase-portal .portal-order-map-stage,
+    .fleetbase-portal .portal-order-map {
+        min-height: 0;
+    }
+
+    .fleetbase-portal .portal-order-leaflet {
+        height: 16rem;
+    }
+
+    .fleetbase-portal .portal-order-workspace.is-creating .portal-order-list-panel {
+        display: none;
+    }
+
+    /* The order follows the map and is as tall as what it holds; the page scrolls */
     .fleetbase-portal .portal-order-route-panel {
         position: relative;
         width: 100%;
-        min-height: 34rem;
+        height: auto;
         pointer-events: auto;
     }
 
-    .fleetbase-portal .portal-order-route-panel > .next-content-overlay {
+    .fleetbase-portal .portal-order-route-panel .next-content-overlay,
+    .fleetbase-portal .portal-order-route-panel .next-content-overlay-panel-container,
+    .fleetbase-portal .portal-order-route-panel .next-content-overlay-panel,
+    .fleetbase-portal .portal-order-route-panel .next-content-overlay-panel-body,
+    .fleetbase-portal .portal-order-route-panel .portal-order-overlay-body,
+    .fleetbase-portal .portal-order-route-panel .details-wrapper {
         position: relative;
         inset: auto;
+        width: 100% !important;
+        max-width: none;
+        height: auto !important;
+        max-height: none;
+        overflow: visible;
     }
 
     .fleetbase-portal .portal-ticket-layout {
@@ -3484,10 +3528,6 @@ body[data-theme='dark'].fleetbase-portal .portal-invoice-notes p {
 
     .fleetbase-portal .portal-ticket-message-meta time {
         text-align: left;
-    }
-
-    .fleetbase-portal .portal-nav-group {
-        grid-template-columns: 1fr;
     }
 }
 

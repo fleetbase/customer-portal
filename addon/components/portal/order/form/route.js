@@ -26,7 +26,7 @@ export default class PortalOrderFormRouteComponent extends Component {
                 icon: 'plus',
                 size: 'xs',
                 wrapperClass: 'portal-order-panel-action-button',
-                onClick: () => this.openPlaceForm('pickup'),
+                onClick: this.openNextPlaceForm,
             },
         ];
 
@@ -107,6 +107,20 @@ export default class PortalOrderFormRouteComponent extends Component {
     @action removeWaypoint(index) {
         this.customerPortalOrderCreation.removeWaypoint(index);
         this.updateRoutePreview();
+    }
+
+    /** A new address goes to the first stop that has none yet. */
+    @action openNextPlaceForm() {
+        const { isMultipleDropoffOrder, payload = {} } = this.args.draft ?? {};
+
+        if (!isMultipleDropoffOrder) {
+            const field = ['pickup', 'dropoff', 'return'].find((candidate) => !payload[candidate]);
+            return this.openPlaceForm(field ?? 'dropoff');
+        }
+
+        const waypoints = payload.waypoints ?? [];
+        const empty = waypoints.findIndex((waypoint) => !waypoint?.place);
+        return this.openPlaceForm('waypoint', empty === -1 ? waypoints.length : empty);
     }
 
     @action openPlaceForm(field, index = null) {

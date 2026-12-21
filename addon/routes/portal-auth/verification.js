@@ -22,10 +22,12 @@ export default class PortalAuthVerificationRoute extends Route {
     beforeModel(transition) {
         let { token } = transition.to.queryParams;
 
-        return this.session.store.restore().then(({ email }) => {
+        return this.session.store.restore().then((restored) => {
+            const { email } = restored ?? {};
+
             return this.fetch.post('auth/validate-verification-session', { email, token }).then(({ valid }) => {
                 if (!valid) {
-                    return this.hostRouter.transitionTo('portal-auth.login');
+                    return this.hostRouter.transitionTo('customer-portal.portal-auth.login');
                 }
             });
         });
@@ -33,7 +35,7 @@ export default class PortalAuthVerificationRoute extends Route {
 
     async setupController(controller) {
         super.setupController(...arguments);
-        let { email } = await this.session.store.restore();
-        controller.email = email;
+        const restored = await this.session.store.restore();
+        controller.email = restored?.email;
     }
 }

@@ -6,7 +6,7 @@ const CUSTOMER_PORTAL_NAMESPACE = 'customer-portal/int/v1';
 export default class PortalAuthTwoFaRoute extends Route {
     @service fetch;
     @service notifications;
-    @service router;
+    @service hostRouter;
     @service session;
 
     queryParams = {
@@ -30,15 +30,16 @@ export default class PortalAuthTwoFaRoute extends Route {
         // validate 2fa session with server
         let { token, clientToken } = transition.to.queryParams;
 
-        return this.session.store.restore().then(({ identity }) => {
+        return this.session.store.restore().then((restored) => {
+            const { identity } = restored ?? {};
             if (!identity) {
                 this.notifications.error('2FA failed to initialize.');
-                return this.router.transitionTo('customer-portal.portal-auth.login');
+                return this.hostRouter.transitionTo('customer-portal.portal-auth.login');
             }
 
             return this.fetch
                 .post('two-fa/validate', { token, identity, clientToken }, { namespace: CUSTOMER_PORTAL_NAMESPACE })
-                .then(({ clientToken, expired }) => {
+                .then(({ clientToken, method, expired }) => {
                     // handle when code expired
                     if (expired === true) {
                         return this.invalidateTwoFaSession(token, identity);
@@ -49,11 +50,12 @@ export default class PortalAuthTwoFaRoute extends Route {
                         identity,
                         token,
                         clientToken,
+                        method,
                     });
                 })
                 .catch((error) => {
                     this.notifications.serverError(error);
-                    return this.router.transitionTo('customer-portal.portal-auth.login');
+                    return this.hostRouter.transitionTo('customer-portal.portal-auth.login');
                 });
         });
     }
@@ -66,18 +68,24 @@ export default class PortalAuthTwoFaRoute extends Route {
     setupController(controller) {
         super.setupController(...arguments);
 
-        this.session.store.restore().then(({ clientToken, identity }) => {
+        this.session.store.restore().then((restored) => {
+            const { clientToken, identity, method } = restored ?? {};
             controller.clientToken = clientToken;
             controller.identity = identity;
+            controller.method = method;
+            controller.verificationCode = '';
+            controller.error = null;
+            controller.isCodeExpired = false;
             controller.twoFactorSessionExpiresAfter = controller.getExpirationDateFromClientToken(clientToken);
-            controller.countdownReady = true;
+            // Codes from an authenticator app are not sent, so they do not expire
+            controller.countdownReady = !controller.isAuthenticatorApp;
         });
     }
 
     invalidateTwoFaSession(token, identity) {
         this.notifications.error('2FA authentication session has expired.');
         return this.fetch.post('two-fa/invalidate', { token, identity }, { namespace: CUSTOMER_PORTAL_NAMESPACE }).then(() => {
-            return this.router.transitionTo('customer-portal.portal-auth.login');
+            return this.hostRouter.transitionTo('customer-portal.portal-auth.login');
         });
     }
 }

@@ -168,3 +168,15 @@ test('all authorized customer account uuids remain visible', function () {
 
     expect((new PortalOrderService())->queryForAccount($context)->pluck('uuid')->all())->toEqualCanonicalizing(['contact-order', 'vendor-order']);
 });
+
+test('only custom field values of the order type are kept, without the keys a customer could add', function () {
+    $service = (new ReflectionClass(PortalOrderService::class))->newInstanceWithoutConstructor();
+
+    $values = $service->customFieldValuesForConfig([
+        ['custom_field_uuid' => 'field-1', 'value' => 'Dock 4', 'value_type' => 'text', 'uuid' => 'another-value', 'subject_uuid' => 'another-order'],
+        ['custom_field_uuid' => 'field-of-another-type', 'value' => 'x'],
+        'not a value',
+    ], ['field-1']);
+
+    expect($values)->toBe([['custom_field_uuid' => 'field-1', 'value' => 'Dock 4', 'value_type' => 'text']]);
+});

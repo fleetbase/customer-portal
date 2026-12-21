@@ -2,204 +2,142 @@ import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
+import { task } from 'ember-concurrency';
 
 const CUSTOMER_PORTAL_NAMESPACE = 'customer-portal/int/v1';
 
 /**
- * Controller responsible for handling two-factor authentication.
- * @class AuthTwoFaController
+ * Two-factor sign-in for portal customers.
+ *
+ * @class PortalAuthTwoFaController
  * @extends Controller
  */
 export default class PortalAuthTwoFaController extends Controller {
-    @service router;
+    @service hostRouter;
     @service fetch;
     @service notifications;
     @service session;
     @service intl;
 
-    /**
-     * Tracked property for storing the verification token.
-     *
-     * @property {string} token
-     * @tracked
-     */
+    /** The two-factor session started by the login. */
     @tracked token;
 
-    /**
-     * The current 2FA identity in memory
-     * @property {string} identity
-     * @tracked
-     */
+    /** The email or phone signing in. */
     @tracked identity;
 
-    /**
-     * Tracked property representing the client token from the validated 2fa session.
-     *
-     * @property {number} clientToken
-     * @tracked
-     * @default null
-     */
+    /** The client token of the code that was sent; it carries when the code expires. */
     @tracked clientToken;
 
-    /**
-     * Tracked property for storing the verification code.
-     *
-     * @property {string} verificationCode
-     * @tracked
-     */
+    /** How the code reaches the customer: `email`, `sms` or `authenticator_app`. */
+    @tracked method;
+
     @tracked verificationCode = '';
-
-    /**
-     * Tracked property for storing the verification code.
-     *
-     * @property {string} verificationCode
-     * @tracked
-     */
-    @tracked otpValue = '';
-
-    /**
-     * Tracked property representing the date the 2fa session will expire
-     * @property {Date|null} twoFactorSessionExpiresAfter
-     * @tracked
-     * @default null
-     */
     @tracked twoFactorSessionExpiresAfter;
-
-    /**
-     * Tracked property representing when the countdown is ready to start.
-     *
-     * @property {Boolean} countdownReady
-     * @tracked
-     * @default false
-     */
     @tracked countdownReady = false;
-
-    /**
-     * Tracked property representing when verification code has expired.
-     *
-     * @property {Boolean} isCodeExpired
-     * @tracked
-     * @default false
-     */
     @tracked isCodeExpired = false;
 
-    /**
-     * Query parameters for the controller.
-     *
-     * @property {Array} queryParams
-     */
+    /** Why the last code was refused, under the field. */
+    @tracked error = null;
+
     queryParams = ['token', 'clientToken'];
 
-    /**
-     * Action method for verifying the entered verification code.
-     *
-     * @method verifyCode
-     * @action
-     */
-    @action async verifyCode(event) {
-        // prevent form default behaviour
-        if (event && typeof event.preventDefault === 'function') {
-            event.preventDefault();
+    get isAuthenticatorApp() {
+        return this.method === 'authenticator_app';
+    }
+
+    get isBusy() {
+        return this.verifyCode.isRunning || this.resendCode.isRunning || this.cancelTwoFactor.isRunning;
+    }
+
+    @action setCode({ target: { value } }) {
+        this.verificationCode = value.trim();
+        this.error = null;
+    }
+
+    @action focus(element) {
+        element.focus();
+    }
+
+    @task({ drop: true }) *verifyCode(event) {
+        event?.preventDefault?.();
+
+        const { token, verificationCode, clientToken, identity } = this;
+        if (!verificationCode) {
+            return;
         }
 
-        try {
-            const { token, verificationCode, clientToken, identity } = this;
+        if (!clientToken) {
+            this.notifications.error(this.intl.t('auth.two-fa.verify-code.invalid-session-error-notification'));
+            return;
+        }
 
-            if (!clientToken) {
-                this.notifications.error(this.intl.t('auth.two-fa.verify-code.invalid-session-error-notification'));
+        this.error = null;
+
+        try {
+            const { authToken } = yield this.fetch.post('two-fa/verify', { token, code: verificationCode, clientToken, identity }, { namespace: CUSTOMER_PORTAL_NAMESPACE });
+
+            // Signing in goes to `redirectTo`, which the login set; after a reload only the default is left.
+            if (this.session.redirectTo === 'console') {
+                this.session.setRedirect('customer-portal.portal');
+            }
+
+            this.notifications.success(this.intl.t('auth.two-fa.verify-code.verification-successful-notification'));
+            yield this.session.authenticate('authenticator:fleetbase', { identity, authToken }, false, 'auth/login', { namespace: CUSTOMER_PORTAL_NAMESPACE });
+        } catch (error) {
+            const message = error?.message ?? '';
+
+            if (message.includes('Too many failed verification attempts')) {
+                // The server has ended this session; only a new sign-in starts another.
+                this.notifications.error(message);
+                yield this.hostRouter.transitionTo('customer-portal.portal-auth.login');
                 return;
             }
 
-            // Call the backend API to verify the entered verification code
-            const { authToken } = await this.fetch.post(
-                'two-fa/verify',
-                {
-                    token,
-                    code: verificationCode,
-                    clientToken,
-                    identity,
-                },
-                { namespace: CUSTOMER_PORTAL_NAMESPACE }
-            );
-
-            // If verification is successful, transition to the desired route
-            this.notifications.success(this.intl.t('auth.two-fa.verify-code.verification-successful-notification'));
-
-            // authenticate user
-            return this.session.manuallyAuthenticate(authToken).then(() => {
-                return this.router.transitionTo('customer-portal.portal');
-            });
-        } catch (error) {
-            if (error.message.includes('Verification code has expired')) {
-                this.notifications.info(this.intl.t('auth.two-fa.verify-code.verification-code-expired-notification'));
-            } else {
-                this.notifications.error(this.intl.t('auth.two-fa.verify-code.verification-code-failed-notification'));
-            }
+            this.error = message.includes('Verification code has expired')
+                ? this.intl.t('auth.two-fa.verify-code.verification-code-expired-notification')
+                : this.intl.t('auth.two-fa.verify-code.verification-code-failed-notification');
         }
     }
 
-    /**
-     * Resends the verification code for Two-Factor Authentication.
-     * Disables the countdown timer while processing and handles success or error notifications.
-     *
-     * @returns {Promise<void>}
-     * @action
-     */
-    @action async resendCode() {
-        // disable countdown timer
+    @task({ drop: true }) *resendCode() {
         this.countdownReady = false;
 
         try {
             const { identity, token } = this;
-            const { clientToken } = await this.fetch.post('two-fa/resend', { identity, token }, { namespace: CUSTOMER_PORTAL_NAMESPACE });
+            const { clientToken, method } = yield this.fetch.post('two-fa/resend', { identity, token }, { namespace: CUSTOMER_PORTAL_NAMESPACE });
 
-            if (clientToken) {
-                this.clientToken = clientToken;
-                this.twoFactorSessionExpiresAfter = this.getExpirationDateFromClientToken(clientToken);
-                this.countdownReady = true;
-                this.isCodeExpired = false;
-                this.notifications.success(this.intl.t('auth.two-fa.resend-code.verification-code-resent-notification'));
-            } else {
-                this.notifications.error(this.intl.t('auth.two-fa.resend-code.verification-code-resent-error-notification'));
+            if (!clientToken) {
+                throw new Error('No code was sent.');
             }
-        } catch (error) {
-            // Handle errors, show error notifications, etc.
+
+            // Someone with an authenticator app who asks for a code gets one by email or SMS
+            this.method = method ?? (this.isAuthenticatorApp ? 'email' : this.method);
+            this.clientToken = clientToken;
+            this.verificationCode = '';
+            this.error = null;
+            this.session.store.persist({ identity, token, clientToken, method: this.method });
+            this.twoFactorSessionExpiresAfter = this.getExpirationDateFromClientToken(clientToken);
+            this.countdownReady = true;
+            this.isCodeExpired = false;
+            this.notifications.success(this.intl.t('auth.two-fa.resend-code.verification-code-resent-notification'));
+        } catch {
             this.notifications.error(this.intl.t('auth.two-fa.resend-code.verification-code-resent-error-notification'));
         }
     }
 
-    /**
-     * Cancels the current Two-Fa session and redirects to login screen.
-     *
-     * @returns {Promise<Transition>}
-     * @memberof AuthTwoFaController
-     */
-    @action cancelTwoFactor() {
-        return this.fetch.post('two-fa/invalidate', { identity: this.identity, token: this.token }, { namespace: CUSTOMER_PORTAL_NAMESPACE }).then(() => {
-            return this.router.transitionTo('customer-portal.portal-auth.login');
-        });
+    @task({ drop: true }) *cancelTwoFactor() {
+        try {
+            yield this.fetch.post('two-fa/invalidate', { identity: this.identity, token: this.token }, { namespace: CUSTOMER_PORTAL_NAMESPACE });
+        } catch {
+            // The session also ends by itself; going back must always work.
+        }
+
+        yield this.hostRouter.transitionTo('customer-portal.portal-auth.login');
     }
 
-    /**
-     * Set that the verification code has expired and allow user to resend.
-     *
-     * @memberof AuthTwoFaController
-     */
     @action handleCodeExpired() {
         this.isCodeExpired = true;
         this.countdownReady = false;
-    }
-
-    /**
-     * Handles the input of the OTP (One-Time Password) and triggers the verification process.
-     *
-     * @param {string} otpValue - The OTP value entered by the user.
-     * @returns {void}
-     * @action
-     */
-    @action handleOtpInput(otpValue) {
-        this.verificationCode = otpValue;
-        this.verifyCode();
     }
 
     /**
@@ -210,8 +148,17 @@ export default class PortalAuthTwoFaController extends Controller {
      * @returns {Date|null} - Date representing the expiration date, or null if invalid.
      */
     getExpirationDateFromClientToken(clientToken) {
+        if (!clientToken || typeof clientToken !== 'string') {
+            return null;
+        }
+
         const decoder = new TextDecoder();
-        const binString = atob(clientToken);
+        let binString;
+        try {
+            binString = atob(clientToken);
+        } catch {
+            return null;
+        }
         const bytes = Uint8Array.from(binString, (m) => m.codePointAt(0));
         const decodedString = decoder.decode(bytes);
 
@@ -219,7 +166,7 @@ export default class PortalAuthTwoFaController extends Controller {
             const parts = decodedString.split('|');
             const expiresAt = this.convertUtcToClientTime(parts[0]);
 
-            if (expiresAt instanceof Date) {
+            if (!Number.isNaN(expiresAt.getTime())) {
                 return expiresAt;
             }
         }

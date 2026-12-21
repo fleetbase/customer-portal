@@ -35,7 +35,7 @@ export default class PortalOrderDetailsComponent extends Component {
                 renderInPlace: true,
                 items: [
                     {
-                        text: this.intl.t('portal.orders.table.view-order'),
+                        text: this.intl.t('portal.orders.details.view-label'),
                         icon: 'file-invoice',
                         disabled: !this.labelUrl,
                         fn: this.viewLabel,

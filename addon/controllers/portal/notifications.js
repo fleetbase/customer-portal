@@ -81,4 +81,3 @@ export default class PortalNotificationsController extends Controller {
         }
     }
 }
-

@@ -29,40 +29,26 @@ class AccountPersonnelController extends Controller
         return response()->json(['personnels' => $personnels->values()]);
     }
 
-    public function candidates()
-    {
-        $context = $this->accountResolver->resolve();
-        $vendor  = $this->resolveVendorAccount($context);
-
-        $memberUuids = $vendor->vendorPersonnel()
-            ->pluck('contact_uuid')
-            ->filter()
-            ->unique()
-            ->values();
-
-        $contacts = Contact::where('company_uuid', session('company'))
-            ->where('type', 'customer')
-            ->when($memberUuids->isNotEmpty(), fn ($query) => $query->whereNotIn('uuid', $memberUuids))
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Contact $contact) => (new ContactResource($contact))->resolve());
-
-        return response()->json(['contacts' => $contacts->values()]);
-    }
-
     public function store(Request $request)
     {
-        $vendor  = $this->resolveVendorAccount();
-        $contact = $this->resolveOrCreateContact($request);
+        $vendor = $this->resolveVendorAccount();
 
-        $exists = VendorPersonnel::where([
-            'vendor_uuid'  => $vendor->uuid,
-            'contact_uuid' => $contact->uuid,
-        ])->exists();
+        $request->validate([
+            'name'  => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string',
+            'role'  => 'nullable|in:admin,member',
+        ]);
+
+        $exists = VendorPersonnel::where('vendor_uuid', $vendor->uuid)
+            ->whereHas('contact', fn ($query) => $query->where('email', $request->input('email')))
+            ->exists();
 
         if ($exists) {
             return response()->error('This contact is already a member of this company account.', 422);
         }
+
+        $contact = $this->createContact($request);
 
         $personnel = VendorPersonnel::updateOrCreate(
             ['vendor_uuid' => $vendor->uuid, 'contact_uuid' => $contact->uuid],
@@ -101,18 +87,12 @@ class AccountPersonnelController extends Controller
         return $context['account'];
     }
 
-    protected function resolveOrCreateContact(Request $request): Contact
+    /**
+     * A new contact for the member. Customers never see or pick the organization's other
+     * contacts: those are other customers.
+     */
+    protected function createContact(Request $request): Contact
     {
-        $contactId = $request->input('contact');
-        if ($contactId) {
-            return Contact::where('company_uuid', session('company'))
-                ->where('type', 'customer')
-                ->where(function ($query) use ($contactId) {
-                    $query->where('uuid', $contactId)->orWhere('public_id', $contactId);
-                })
-                ->firstOrFail();
-        }
-
         return Contact::create([
             'company_uuid' => session('company'),
             'name'         => $request->input('name'),

@@ -59,7 +59,6 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                                 $router->post('account/change-password', 'AccountController@changePassword');
                                 $router->post('account/convert-to-vendor', 'CustomerConversionController@convertCurrentContactToVendor');
                                 $router->get('account/personnels', 'AccountPersonnelController@index');
-                                $router->get('account/personnel-candidates', 'AccountPersonnelController@candidates');
                                 $router->post('account/personnels', 'AccountPersonnelController@store');
                                 $router->delete('account/personnels/{contact}', 'AccountPersonnelController@destroy');
                                 $router->get('order-configs', 'OrderController@orderConfigs');
@@ -94,7 +93,8 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                                 $router->get('notification-preferences', 'NotificationPreferenceController@preferences');
                                 $router->post('notification-preferences', 'NotificationPreferenceController@savePreferences');
                                 $router->get('pending-actions', 'DashboardController@pendingActions');
-                                $router->post('contacts/{contact}/convert-to-vendor', 'CustomerConversionController@convertContactToVendor');
+                                // Any contact of the organization: console users only. A customer converts their own with `account/convert-to-vendor`.
+                                $router->post('contacts/{contact}/convert-to-vendor', 'CustomerConversionController@convertContactToVendor')->middleware(Fleetbase\CustomerPortal\Http\Middleware\PortalAdminGuard::class . ':update');
                                 $router->get('invoices', 'BillingController@invoices');
                                 $router->get('invoices/summary', 'BillingController@summary');
                                 $router->get('invoices/{id}', 'BillingController@invoice');

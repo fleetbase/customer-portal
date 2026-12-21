@@ -171,6 +171,7 @@ export default class PortalAuthVerificationController extends Controller {
                 const phone = modal.getOption('phone');
                 if (!phone) {
                     this.notifications.error('No phone number provided.');
+                    return modal.stopLoading();
                 }
 
                 try {
@@ -194,12 +195,13 @@ export default class PortalAuthVerificationController extends Controller {
         this.modalsManager.show('modals/resend-verification-email', {
             title: 'Resend Verification Code',
             acceptButtonText: 'Send',
-            email: this.currentUser.email,
+            email: this.email ?? this.currentUser.email,
             confirm: async (modal) => {
                 modal.startLoading();
                 const email = modal.getOption('email');
                 if (!email) {
-                    this.notifications.error('No email number provided.');
+                    this.notifications.error('No email address provided.');
+                    return modal.stopLoading();
                 }
 
                 try {

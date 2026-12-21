@@ -2,9 +2,13 @@ import Controller, { inject as controller } from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import pathToRoute from '@fleetbase/ember-core/utils/path-to-route';
 
 const CUSTOMER_PORTAL_NAMESPACE = 'customer-portal/int/v1';
+
+/** Whether a path stays on this site: `//host` and `/\\host` would leave it. */
+function isLocalPath(path) {
+    return typeof path === 'string' && /^\/(?![/\\])/.test(path);
+}
 
 export default class PortalAuthLoginController extends Controller {
     @controller('portal-auth.forgot-password') forgotPasswordController;
@@ -14,6 +18,11 @@ export default class PortalAuthLoginController extends Controller {
     @service hostRouter;
     @service intl;
     @service fetch;
+
+    queryParams = ['redirect'];
+
+    /** The page of this site to go back to after login. */
+    @tracked redirect = null;
 
     /**
      * Whether or not to remember the users session
@@ -91,14 +100,14 @@ export default class PortalAuthLoginController extends Controller {
         // get user credentials
         const { identity, password, rememberMe } = this;
 
-        // If no password error
+        // If no identity error
         if (!identity) {
             return this.notifications.warning(this.intl.t('auth.login.no-identity-notification'));
         }
 
         // If no password error
         if (!password) {
-            return this.notifications.warning(this.intl.t('auth.login.no-identity-notification'));
+            return this.notifications.warning(this.intl.t('auth.login.no-password-notification'));
         }
 
         // start loader
@@ -134,7 +143,6 @@ export default class PortalAuthLoginController extends Controller {
         // Establish the session with the token just issued, rather than sending the
         // password a second time.
         try {
-            this.session.setRedirect('customer-portal.portal');
             await this.session.authenticate('authenticator:fleetbase', { identity, authToken: response?.token }, rememberMe, 'auth/login', { namespace: CUSTOMER_PORTAL_NAMESPACE });
         } catch (error) {
             return this.handleLoginError(error, identity);
@@ -173,8 +181,8 @@ export default class PortalAuthLoginController extends Controller {
      */
     @action forgotPassword() {
         return this.hostRouter.transitionTo('customer-portal.portal-auth.forgot-password').then(() => {
-            if (this.email) {
-                this.forgotPasswordController.email = this.email;
+            if (this.identity) {
+                this.forgotPasswordController.email = this.identity;
             }
         });
     }
@@ -221,16 +229,15 @@ export default class PortalAuthLoginController extends Controller {
     }
 
     /**
-     * Sets correct route to send user to after login.
+     * Sets where to send the customer after login: back to the page that sent them here with
+     * `?redirect=` (the order tracking page does), otherwise the portal.
      *
      * @void
      */
     setRedirect() {
-        const shift = this.urlSearchParams.get('shift');
+        const redirect = this.redirect || this.urlSearchParams.get('redirect');
 
-        if (shift) {
-            this.session.setRedirect(pathToRoute(shift));
-        }
+        this.session.setRedirect(isLocalPath(redirect) ? redirect : 'customer-portal.portal');
     }
 
     /**
@@ -276,6 +283,7 @@ export default class PortalAuthLoginController extends Controller {
         switch (type) {
             case 'success':
                 this.identity = null;
+                this.redirect = null;
                 this.password = null;
                 this.isValidating = false;
                 break;

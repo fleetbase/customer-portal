@@ -14,9 +14,7 @@ export default class PortalController extends Controller {
     }
 
     get accountTypeLabel() {
-        return this.customerSession.accountType === 'vendor'
-            ? this.intl.t('portal.account-type.company')
-            : this.intl.t('portal.account-type.customer');
+        return this.customerSession.accountType === 'vendor' ? this.intl.t('portal.account-type.company') : this.intl.t('portal.account-type.customer');
     }
 
     get accountEmail() {

@@ -1,2 +1,56 @@
-{{page-title "TwoFa"}}
-{{outlet}}
+<div class="bg-white dark:bg-gray-800 py-8 px-4 shadow rounded-lg w-full" data-test-portal-two-fa>
+    <div class="mb-6 text-center">
+        <LogoIcon @brand={{@brand}} @size="12" class="mx-auto rounded-md" />
+        <h2 class="mt-6 text-lg font-extrabold text-gray-900 dark:text-white">
+            {{if this.isAuthenticatorApp (t "auth.two-fa.verify-code.authenticator-title") (t "auth.two-fa.verify-code.check-title")}}
+        </h2>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+            {{if this.isAuthenticatorApp (t "auth.two-fa.verify-code.authenticator-subtitle") (t "auth.two-fa.verify-code.check-subtitle")}}
+        </p>
+    </div>
+    <form class="space-y-4" {{on "submit" (perform this.verifyCode)}}>
+        <input
+            type="text"
+            value={{this.verificationCode}}
+            autocomplete="one-time-code"
+            inputmode={{unless this.isAuthenticatorApp "numeric"}}
+            class="form-input form-input-lg w-full text-center"
+            aria-label={{t "auth.two-fa.verify-code.verification-code"}}
+            aria-invalid={{if this.error "true"}}
+            disabled={{this.verifyCode.isRunning}}
+            data-test-portal-two-fa-code
+            {{on "input" this.setCode}}
+            {{did-insert this.focus}}
+        />
+        {{#if this.error}}
+            <p class="text-sm text-center text-red-500" role="alert">{{this.error}}</p>
+        {{/if}}
+        <Button
+            @buttonType="submit"
+            @type="primary"
+            @size="lg"
+            @wrapperClass="btn-block"
+            @text={{t "auth.two-fa.verify-code.verify-code"}}
+            @isLoading={{this.verifyCode.isRunning}}
+            @disabled={{or this.isBusy (not this.verificationCode)}}
+        />
+        {{#if this.countdownReady}}
+            <p class="text-sm text-center text-gray-500 dark:text-gray-400">
+                {{t "auth.two-fa.verify-code.expires-in"}}
+                <Countdown @expiry={{this.twoFactorSessionExpiresAfter}} @onCountdownEnd={{this.handleCodeExpired}} />
+            </p>
+        {{else if this.isCodeExpired}}
+            <p class="text-sm text-center text-yellow-600 dark:text-yellow-400">{{t "auth.two-fa.verify-code.expired-help-text"}}</p>
+        {{/if}}
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <Button
+                @type="link"
+                @buttonType="button"
+                @text={{if this.isAuthenticatorApp (t "auth.two-fa.verify-code.send-code-instead") (t "auth.two-fa.verify-code.resend-code")}}
+                @disabled={{this.isBusy}}
+                @onClick={{perform this.resendCode}}
+            />
+            <Button @type="link" @buttonType="button" @text={{t "auth.two-fa.verify-code.cancel-two-factor"}} @disabled={{this.isBusy}} @onClick={{perform this.cancelTwoFactor}} />
+        </div>
+    </form>
+</div>

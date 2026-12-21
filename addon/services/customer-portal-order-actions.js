@@ -133,6 +133,7 @@ export default class CustomerPortalOrderActionsService extends ResourceActionSer
             service_quote_uuid: serviceQuote?.uuid ?? serviceQuote?.id ?? serviceQuote,
             purchase_rate_uuid: purchaseRate?.uuid ?? purchaseRate?.id ?? purchaseRate,
             files: (draft.files ?? []).map((file) => file?.uuid ?? file?.id ?? file).filter(Boolean),
+            custom_field_values: draft.customFields?.serialize?.() ?? draft.customFieldValues ?? [],
         };
     }
 

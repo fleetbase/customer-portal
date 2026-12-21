@@ -15,6 +15,7 @@ use Fleetbase\FleetOps\Models\PurchaseRate;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Models\CustomField;
 use Fleetbase\Models\Transaction;
 use Fleetbase\Models\TransactionItem;
 use Illuminate\Http\Request;
@@ -93,6 +94,7 @@ class OrderController extends Controller
             'pod_required'               => 'nullable|boolean',
             'pod_method'                 => 'nullable|string',
             'files'                      => 'nullable|array',
+            'custom_field_values'        => 'nullable|array',
         ]);
 
         $enabledOrderConfigIds = $this->portalConfig->enabledOrderConfigIds();
@@ -180,6 +182,7 @@ class OrderController extends Controller
 
         $order = $this->reconcileOrderTransaction($order->fresh());
         $order->attachFiles($request->input('files', []));
+        $order->syncCustomFieldValues($this->orderService->customFieldValuesForConfig((array) $request->input('custom_field_values', []), CustomField::where('subject_uuid', $orderConfig->uuid)->pluck('uuid')->all()));
 
         $request->merge(['with_tracker_data' => true, 'with_eta' => true]);
 

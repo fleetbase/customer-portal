@@ -8,75 +8,28 @@
             <Button @type="default" @size="sm" @icon="rotate" @helpText={{t "portal.members.reload"}} @onClick={{perform this.loadPersonnel}} @isLoading={{this.loadPersonnel.isRunning}} />
         </div>
 
-        <div class="portal-segmented-control mb-4">
-            <button type="button" class={{if this.isAddingExistingContact "active"}} {{on "click" (fn this.setPersonnelMode "existing")}}>
-                <FaIcon @icon="address-book" />
-                <span>{{t "portal.members.tab-existing"}}</span>
-            </button>
-            <button type="button" class={{if this.isCreatingContact "active"}} {{on "click" (fn this.setPersonnelMode "new")}}>
-                <FaIcon @icon="user-plus" />
-                <span>{{t "portal.members.tab-new"}}</span>
-            </button>
-        </div>
-
         <form class="portal-personnel-form" aria-label="Add member" {{on "submit" (perform this.addPersonnel)}}>
-            {{#if this.isAddingExistingContact}}
-                <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                    <InputGroup @name={{t "portal.members.contact-label"}} @wrapperClass="mb-0i">
-                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                            <PowerSelect
-                                @options={{this.availablePersonnelCandidates}}
-                                @selected={{this.selectedContact}}
-                                @onChange={{this.selectContact}}
-                                @placeholder={{t "portal.members.select-contact"}}
-                                @triggerClass="form-select form-input"
-                                as |contact|
-                            >
-                                <div class="min-w-0">
-                                    <div class="truncate font-semibold">{{contact.name}}</div>
-                                    <div class="truncate text-xs text-gray-500">{{n-a contact.email}}</div>
-                                </div>
-                            </PowerSelect>
-                        </div>
-                    </InputGroup>
-                    <InputGroup @name={{t "portal.members.role-label"}} @wrapperClass="mb-0i">
-                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                            <PowerSelect
-                                @options={{this.roleOptions}}
-                                @selected={{this.selectedRole}}
-                                @onChange={{this.selectRole}}
-                                @placeholder={{t "portal.members.select-role"}}
-                                @triggerClass="form-select form-input"
-                                as |role|
-                            >
-                                <div class="font-semibold">{{role.label}}</div>
-                            </PowerSelect>
-                        </div>
-                    </InputGroup>
-                </div>
-            {{else}}
-                <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                    <InputGroup @name={{t "portal.members.name-label"}} @value={{this.personnelName}} @placeholder={{t "portal.members.name-placeholder"}} @wrapperClass="mb-0i" />
-                    <InputGroup @name={{t "portal.members.email-label"}} @type="email" @value={{this.personnelEmail}} @placeholder={{t "portal.members.email-placeholder"}} @wrapperClass="mb-0i" />
-                </div>
-                <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                    <InputGroup @name={{t "portal.members.phone-label"}} @wrapperClass="mb-0i">
-                        <PhoneInput @value={{this.personnelPhone}} @onInput={{fn (mut this.personnelPhone)}} class="form-input w-full" />
-                    </InputGroup>
-                    <InputGroup @name={{t "portal.members.role-label"}} @wrapperClass="mb-0i">
-                        <PowerSelect
-                            @options={{this.roleOptions}}
-                            @selected={{this.selectedRole}}
-                            @onChange={{this.selectRole}}
-                            @placeholder={{t "portal.members.select-role"}}
-                            @triggerClass="form-select form-input"
-                            as |role|
-                        >
-                            <div class="font-semibold">{{role.label}}</div>
-                        </PowerSelect>
-                    </InputGroup>
-                </div>
-            {{/if}}
+            <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <InputGroup @name={{t "portal.members.name-label"}} @value={{this.personnelName}} @placeholder={{t "portal.members.name-placeholder"}} @wrapperClass="mb-0i" />
+                <InputGroup @name={{t "portal.members.email-label"}} @type="email" @value={{this.personnelEmail}} @placeholder={{t "portal.members.email-placeholder"}} @wrapperClass="mb-0i" />
+            </div>
+            <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <InputGroup @name={{t "portal.members.phone-label"}} @wrapperClass="mb-0i">
+                    <PhoneInput @value={{this.personnelPhone}} @onInput={{fn (mut this.personnelPhone)}} class="form-input w-full" />
+                </InputGroup>
+                <InputGroup @name={{t "portal.members.role-label"}} @wrapperClass="mb-0i">
+                    <PowerSelect
+                        @options={{this.roleOptions}}
+                        @selected={{this.selectedRole}}
+                        @onChange={{this.selectRole}}
+                        @placeholder={{t "portal.members.select-role"}}
+                        @triggerClass="form-select form-input"
+                        as |role|
+                    >
+                        <div class="font-semibold">{{role.label}}</div>
+                    </PowerSelect>
+                </InputGroup>
+            </div>
 
             <div class="portal-personnel-form-footer">
                 <Checkbox @value={{this.createLogin}} @onToggle={{this.toggleCreateLogin}}>{{t "portal.members.create-login"}}</Checkbox>
@@ -104,7 +57,7 @@
                         </div>
                         <div class="portal-personnel-role">{{personnel.role}}</div>
                         <Badge @status={{or personnel.status "active"}} />
-                        <Button @type="danger" @size="xs" @icon="trash" @text={{t "portal.members.remove"}} @onClick={{perform this.removePersonnel personnel}} @isLoading={{this.removePersonnel.isRunning}} />
+                        <Button @type="danger" @size="xs" @icon="trash" @text={{t "portal.members.remove"}} @onClick={{fn this.confirmRemovePersonnel personnel}} />
                     </div>
                 {{/each}}
             {{else}}

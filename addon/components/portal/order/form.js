@@ -217,7 +217,8 @@ export default class PortalOrderFormComponent extends Component {
         }
 
         this.currentUser.setOption(`order:state:${serviceQuoteId}`, {
-            draft: this.draft,
+            // The custom fields manager holds the values; it does not survive being stored
+            draft: { ...this.draft, customFields: null, customFieldValues: this.draft.customFields?.serialize?.() ?? [] },
             serviceQuote,
         });
     }

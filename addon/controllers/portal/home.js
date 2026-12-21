@@ -11,8 +11,6 @@ export default class PortalHomeController extends Controller {
     }
 
     get accountTypeLabel() {
-        return this.customerSession.accountType === 'vendor'
-            ? this.intl.t('portal.home.company-workspace')
-            : this.intl.t('portal.home.customer-workspace');
+        return this.customerSession.accountType === 'vendor' ? this.intl.t('portal.home.company-workspace') : this.intl.t('portal.home.customer-workspace');
     }
 }

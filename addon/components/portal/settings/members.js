@@ -12,9 +12,6 @@ export default class PortalSettingsMembersComponent extends Component {
     @service intl;
 
     @tracked personnels = [];
-    @tracked personnelCandidates = [];
-    @tracked selectedContact;
-    @tracked personnelMode = 'existing';
     @tracked personnelName;
     @tracked personnelEmail;
     @tracked personnelPhone;
@@ -44,47 +41,11 @@ export default class PortalSettingsMembersComponent extends Component {
         return this.roleOptions.find((option) => option.value === this.personnelRole);
     }
 
-    get isAddingExistingContact() {
-        return this.personnelMode === 'existing';
-    }
-
-    get isCreatingContact() {
-        return this.personnelMode === 'new';
-    }
-
     get hasPersonnel() {
         return this.personnels.length > 0;
     }
 
-    get memberContactIds() {
-        return new Set(this.personnels.flatMap((personnel) => [personnel.contact_uuid, personnel.uuid, personnel.public_id, personnel.id]).filter(Boolean));
-    }
-
-    get availablePersonnelCandidates() {
-        const memberContactIds = this.memberContactIds;
-
-        return this.personnelCandidates.filter((contact) => {
-            const ids = [contact.uuid, contact.public_id, contact.id].filter(Boolean);
-
-            return !ids.some((id) => memberContactIds.has(id));
-        });
-    }
-
-    get selectedContactIsAlreadyMember() {
-        if (!this.selectedContact) {
-            return false;
-        }
-
-        const ids = [this.selectedContact.uuid, this.selectedContact.public_id, this.selectedContact.id].filter(Boolean);
-
-        return ids.some((id) => this.memberContactIds.has(id));
-    }
-
     get canAddPersonnel() {
-        if (this.isAddingExistingContact) {
-            return this.selectedContact && !this.selectedContactIsAlreadyMember;
-        }
-
         return this.personnelName && this.personnelEmail;
     }
 
@@ -98,15 +59,6 @@ export default class PortalSettingsMembersComponent extends Component {
         });
     }
 
-    @action setPersonnelMode(mode) {
-        this.personnelMode = mode;
-        this.clearPersonnelForm();
-    }
-
-    @action selectContact(contact) {
-        this.selectedContact = contact;
-    }
-
     @action selectRole(role) {
         this.personnelRole = role?.value ?? 'member';
     }
@@ -116,7 +68,6 @@ export default class PortalSettingsMembersComponent extends Component {
     }
 
     clearPersonnelForm() {
-        this.selectedContact = null;
         this.personnelName = '';
         this.personnelEmail = '';
         this.personnelPhone = '';
@@ -126,20 +77,11 @@ export default class PortalSettingsMembersComponent extends Component {
 
     @task *loadPersonnel() {
         try {
-            const [personnelResponse, candidateResponse] = yield Promise.all([
-                this.fetch.get('account/personnels', {}, { namespace: 'customer-portal/int/v1' }),
-                this.fetch.get('account/personnel-candidates', {}, { namespace: 'customer-portal/int/v1' }),
-            ]);
+            const { personnels } = yield this.fetch.get('account/personnels', {}, { namespace: 'customer-portal/int/v1' });
 
-            this.personnels = personnelResponse.personnels ?? [];
-            this.personnelCandidates = candidateResponse.contacts ?? [];
-
-            if (this.selectedContactIsAlreadyMember) {
-                this.selectedContact = null;
-            }
+            this.personnels = personnels ?? [];
         } catch (error) {
             this.personnels = [];
-            this.personnelCandidates = [];
             this.notifications.serverError(error);
         }
     }
@@ -150,22 +92,17 @@ export default class PortalSettingsMembersComponent extends Component {
         }
 
         if (!this.canAddPersonnel) {
-            this.notifications.warning(this.isAddingExistingContact ? 'Select a contact that is not already a member.' : 'Name and email are required.');
+            this.notifications.warning(this.intl.t('portal.members.name-email-required'));
             return;
         }
 
         const payload = {
+            name: this.personnelName,
+            email: this.personnelEmail,
+            phone: this.personnelPhone,
             role: this.personnelRole,
             create_login: this.createLogin,
         };
-
-        if (this.isAddingExistingContact) {
-            payload.contact = this.selectedContact?.public_id ?? this.selectedContact?.uuid ?? this.selectedContact?.id;
-        } else {
-            payload.name = this.personnelName;
-            payload.email = this.personnelEmail;
-            payload.phone = this.personnelPhone;
-        }
 
         try {
             const response = yield this.fetch.post('account/personnels', payload, { namespace: 'customer-portal/int/v1' });
@@ -173,9 +110,6 @@ export default class PortalSettingsMembersComponent extends Component {
 
             if (personnel) {
                 this.personnels = [...this.personnels.filter((item) => item.contact_uuid !== personnel.contact_uuid), personnel];
-                this.personnelCandidates = this.personnelCandidates.filter(
-                    (contact) => contact.uuid !== personnel.contact_uuid && contact.public_id !== personnel.id && contact.id !== personnel.id
-                );
             }
 
             this.clearPersonnelForm();
@@ -183,6 +117,20 @@ export default class PortalSettingsMembersComponent extends Component {
         } catch (error) {
             this.notifications.serverError(error);
         }
+    }
+
+    @action confirmRemovePersonnel(personnel) {
+        this.modalsManager.confirm({
+            title: this.intl.t('portal.members.remove-title', { name: personnel.name ?? personnel.public_id }),
+            body: this.intl.t('portal.members.remove-body'),
+            acceptButtonText: this.intl.t('portal.members.remove'),
+            acceptButtonType: 'danger',
+            confirm: async (modal) => {
+                modal.startLoading();
+                await this.removePersonnel.perform(personnel);
+                modal.done();
+            },
+        });
     }
 
     @task *removePersonnel(personnel) {

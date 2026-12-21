@@ -16,7 +16,7 @@ export default class PortalAuthResetPasswordRoute extends Route {
         super.setupController(...arguments);
         if (model.is_valid === false) {
             this.notifications.warning(this.intl.t('auth.reset-password.invalid-verification-code'));
-            return this.hostRouter.transitionTo('customer-portal.portal-auth');
+            return this.hostRouter.transitionTo('customer-portal.portal-auth.forgot-password');
         }
 
         // set brand to controller

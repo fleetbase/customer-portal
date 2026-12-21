@@ -45,6 +45,7 @@ class TwoFaController extends Controller
 
             return response()->json([
                 'clientToken' => $validClientToken,
+                'method'      => $this->challengeMethod($identity, $validClientToken),
                 'expired'     => false,
             ]);
         } catch (\Exception $e) {
@@ -107,6 +108,7 @@ class TwoFaController extends Controller
 
             return response()->json([
                 'clientToken' => $clientToken,
+                'method'      => $this->challengeMethod($identity, $clientToken),
             ]);
         } catch (\Exception $e) {
             return response()->error($e->getMessage());
@@ -132,6 +134,15 @@ class TwoFaController extends Controller
         } catch (\Exception $e) {
             return response()->json(['ok' => false]);
         }
+    }
+
+    /**
+     * How the code of a client token reaches the customer, so the page can say where to look.
+     * Null on a core-api from before authenticator apps, where every code is sent.
+     */
+    protected function challengeMethod(string $identity, string $clientToken): ?string
+    {
+        return method_exists(TwoFactorAuth::class, 'getChallengeMethod') ? TwoFactorAuth::getChallengeMethod($identity, $clientToken) : null;
     }
 
     protected function resolveCustomerByIdentity(?string $identity): User
