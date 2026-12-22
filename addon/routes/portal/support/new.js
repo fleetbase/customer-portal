@@ -1,27 +1,8 @@
 import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
 
+/** A new ticket is a sheet over the list. `?order_id=` says which order it is about. */
 export default class PortalSupportNewRoute extends Route {
-    @service fetch;
-
     queryParams = {
-        order_id: {
-            refreshModel: true,
-        },
+        order_id: { refreshModel: false },
     };
-
-    async model(params) {
-        try {
-            const orders = await this.fetch.get('orders', {}, { namespace: 'customer-portal/int/v1' });
-            return { orders: orders.orders ?? orders, orderId: params.order_id };
-        } catch {
-            return { orders: [], orderId: params.order_id };
-        }
-    }
-
-    setupController(controller, model) {
-        super.setupController(controller, model);
-
-        controller.preselectOrder(model.orderId);
-    }
 }

@@ -1,0 +1,13 @@
+<button type="button" class="cp-option {{unless @place 'is-empty'}}" {{on "click" @onClick}} ...attributes>
+    <span class="cp-row-icon cp-no-letter" aria-hidden="true">{{@letter}}</span>
+    <span class="cp-grow">
+        {{#if @place}}
+            <small>{{@tag}}</small>
+            <b class="cp-truncate">{{cp-place-label @place}}</b>
+        {{else}}
+            <b>{{@tag}}</b>
+            <small>{{t "cp.new-order.where.search-or-pick"}}</small>
+        {{/if}}
+    </span>
+    <FaIcon @icon="chevron-right" class="cp-muted" />
+</button>

@@ -1,114 +1,163 @@
-<Portal::ContentWrapper class="portal-page-card portal-invoice-page-card">
-    <div class="portal-section-header">
-        <div>
-            <div class="portal-section-eyebrow">
-                <LinkTo @route="portal.billing.index" class="portal-muted-link">
-                    <FaIcon @icon="arrow-left" />
-                    {{t "portal.billing.title"}}
-                </LinkTo>
-            </div>
-            <h1>{{n-a this.invoiceNumber}}</h1>
-            <p>{{t "portal.billing.invoice-details-subtitle"}}</p>
-        </div>
-        <div class="portal-invoice-actions">
-            {{#if this.isPayable}}
-                <a href={{this.paymentUrl}} target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
-                    <FaIcon @icon="arrow-up-right-from-square" class="mr-2" />
-                    <span>{{t "portal.billing.open-payment-link"}}</span>
-                </a>
-            {{/if}}
-        </div>
-    </div>
+<main class="cp-main" data-test-cp-invoice>
+    <div class="cp-narrow is-wide">
+        <LinkTo @route="portal.billing.index" class="cp-link cp-back"><FaIcon @icon="chevron-left" />{{t "cp.billing.title"}}</LinkTo>
 
-    <div class="portal-invoice-summary">
-        <div class="field-info-container">
-            <div class="field-name">{{t "portal.billing.summary.status"}}</div>
-            <div class="field-value"><Badge @status={{this.invoice.status}} /></div>
-        </div>
-        <div class="field-info-container">
-            <div class="field-name">{{t "portal.billing.summary.invoice-date"}}</div>
-            <div class="field-value">{{n-a (format-date-fns this.invoice.date "yyyy-MM-dd")}}</div>
-        </div>
-        <div class="field-info-container">
-            <div class="field-name">{{t "portal.billing.summary.due-date"}}</div>
-            <div class="field-value">{{n-a (format-date-fns this.invoice.due_date "yyyy-MM-dd")}}</div>
-        </div>
-        <div class="field-info-container">
-            <div class="field-name">{{t "portal.billing.summary.balance"}}</div>
-            <div class="field-value font-semibold">{{format-currency this.balanceAmount this.invoice.currency}}</div>
-        </div>
-    </div>
-
-    <div class="portal-invoice-preview">
-        <div class="portal-invoice-preview-header">
-            <div>
-                <div class="portal-section-eyebrow">{{t "portal.billing.preview"}}</div>
-                <h2>{{n-a this.invoiceNumber}}</h2>
-            </div>
-            <Badge @status={{this.invoice.status}} />
-        </div>
-
-        <div class="portal-invoice-table">
-            <div class="portal-invoice-table-heading">
-                <span>{{t "portal.billing.preview-table.description"}}</span>
-                <span>{{t "portal.billing.preview-table.qty"}}</span>
-                <span>{{t "portal.billing.preview-table.unit"}}</span>
-                <span>{{t "portal.billing.preview-table.amount"}}</span>
-            </div>
-            {{#each this.invoice.items as |item|}}
-                <div class="portal-invoice-table-row">
-                    <span>{{n-a item.description}}</span>
-                    <span>{{n-a item.quantity}}</span>
-                    <span>{{format-currency item.unit_price this.invoice.currency}}</span>
-                    <span>{{format-currency item.amount this.invoice.currency}}</span>
+        {{#if this.notFound}}
+            <Cp::Empty @icon="magnifying-glass" @title={{t "cp.billing.invoice.not-found"}} @text={{t "cp.billing.invoice.not-found-text"}}>
+                <LinkTo @route="portal.billing.index" class="cp-btn is-primary">{{t "cp.billing.invoice.see-invoices"}}</LinkTo>
+            </Cp::Empty>
+        {{else if (not this.invoice)}}
+            <Cp::Skel @rows={{6}} />
+        {{else}}
+            <div class="cp-card" data-test-cp-invoice-head>
+                <div class="cp-grow">
+                    <span class="cp-muted">{{this.headLabel}}</span>
+                    <span class="cp-big cp-invoice-headline {{if this.isPaid 'is-paid'}}" data-test-cp-invoice-headline>{{this.headline}}</span>
                 </div>
-            {{else}}
-                <div class="portal-empty-state compact">{{t "portal.billing.no-line-items"}}</div>
-            {{/each}}
-        </div>
-
-        <div class="portal-invoice-totals">
-            <div>
-                <span>{{t "portal.billing.totals.subtotal"}}</span>
-                <span>{{format-currency this.subtotalAmount this.invoice.currency}}</span>
-            </div>
-            {{#if this.taxAmount}}
-                <div>
-                    <span>{{t "portal.billing.totals.tax"}}</span>
-                    <span>{{format-currency this.taxAmount this.invoice.currency}}</span>
+                <div class="cp-line is-wrap cp-invoice-actions">
+                    {{#if (and this.canPayOnline (not this.showPay))}}
+                        <button type="button" class="cp-btn is-primary" {{on "click" this.openPay}} data-test-cp-invoice-pay>{{t "cp.billing.invoice.pay-now"}}</button>
+                    {{/if}}
+                    {{#unless this.isVoid}}
+                        <button type="button" class="cp-btn" disabled={{eq this.downloading this.number}} {{on "click" (fn this.download null)}}>
+                            <FaIcon @icon="download" />
+                            <span>{{if this.isPaid (t "cp.billing.receipt") (t "cp.billing.invoice.pdf")}}</span>
+                        </button>
+                    {{/unless}}
+                    {{#each this.credits as |credit|}}
+                        <button type="button" class="cp-btn" disabled={{eq this.downloading credit.number}} {{on "click" (fn this.download credit.note)}}>
+                            <FaIcon @icon="file-lines" />
+                            <span>{{t "cp.billing.invoice.credit-note"}}</span>
+                        </button>
+                    {{/each}}
                 </div>
+            </div>
+
+            {{#if this.error}}
+                <Cp::Note @tone="critical" @title={{t "cp.billing.invoice.payment-failed"}} @text={{this.error}} />
             {{/if}}
-            <div class="total">
-                <span>{{t "portal.billing.totals.total"}}</span>
-                <span>{{format-currency this.totalAmount this.invoice.currency}}</span>
-            </div>
-            <div>
-                <span>{{t "portal.billing.totals.paid"}}</span>
-                <span>{{format-currency this.amountPaid this.invoice.currency}}</span>
-            </div>
-            <div>
-                <span>{{t "portal.billing.totals.balance-due"}}</span>
-                <span>{{format-currency this.balanceAmount this.invoice.currency}}</span>
-            </div>
-        </div>
+            {{#if this.justPaid}}
+                <Cp::Note @tone="ok" @title={{t "cp.billing.invoice.payment-received"}} @text={{t "cp.billing.invoice.payment-received-text"}} />
+            {{/if}}
+            {{#if this.pendingMessage}}
+                <Cp::Note @tone="info" @icon="clock" @title={{t "cp.billing.invoice.pending-title"}} @text={{this.pendingMessage}}>
+                    {{#if this.walletUri}}
+                        {{#if this.walletQr}}<img src={{this.walletQr}} alt={{t "cp.billing.invoice.wallet-qr"}} class="cp-invoice-qr" />{{/if}}
+                        <a href={{this.walletUri}} class="cp-link">{{t "cp.billing.invoice.open-wallet"}}</a>
+                    {{/if}}
+                </Cp::Note>
+            {{/if}}
+            {{#if this.isVoid}}
+                <Cp::Note @tone="info" @title={{t "cp.billing.invoice.cancelled-by" company=this.companyName}} @text={{t "cp.billing.invoice.cancelled-text"}} />
+            {{else if (and this.creditTotal this.isOwed)}}
+                <Cp::Note @tone="info" @title={{t "cp.billing.invoice.credit-taken" amount=this.creditTotal}} @text={{t "cp.billing.invoice.credit-text"}} />
+            {{/if}}
+            {{#if this.cannotPayOnline}}
+                <Cp::Note @tone="info" @icon="building-columns" @title={{t "cp.billing.invoice.no-online"}} @text={{t "cp.billing.invoice.no-online-text" company=this.companyName}} />
+            {{/if}}
 
-        {{#if this.invoice.notes}}
-            <div class="portal-invoice-notes">
-                <div class="field-name">{{t "portal.billing.notes"}}</div>
-                <p>{{this.invoice.notes}}</p>
-            </div>
-        {{/if}}
+            {{#if (and this.canPayOnline this.showPay)}}
+                <section class="cp-card" aria-labelledby="cp-invoice-how" data-test-cp-invoice-ways>
+                    <h2 id="cp-invoice-how">{{t "cp.billing.invoice.how"}}</h2>
+                    <div class="cp-stack is-tight" role="radiogroup" aria-labelledby="cp-invoice-how">
+                        {{#each this.gatewayOptions as |option|}}
+                            <button type="button" role="radio" aria-checked={{if option.isOn "true" "false"}} class="cp-option {{if option.isOn 'is-on'}}" {{on "click" (fn this.selectGateway option.id)}}>
+                                <span class="cp-row-icon"><FaIcon @icon={{option.icon}} /></span>
+                                <span class="cp-grow"><b>{{option.name}}</b><small>{{option.help}}</small></span>
+                            </button>
+                        {{/each}}
+                    </div>
+                    {{#unless this.selectedIsRedirect}}
+                        {{#if this.bankDetails}}
+                            <p class="cp-invoice-bank">{{this.bankDetails}}</p>
+                        {{/if}}
+                        <dl class="cp-kv">
+                            <div><dt>{{t "cp.billing.invoice.reference"}}</dt><dd class="cp-num">{{this.number}}</dd></div>
+                        </dl>
+                        <div class="cp-field">
+                            <label for="cp-invoice-reference">{{t "cp.billing.invoice.your-reference"}} <em>{{t "cp.common.optional"}}</em></label>
+                            <span class="cp-input"><input id="cp-invoice-reference" type="text" value={{this.reference}} {{on "input" this.setReference}} /></span>
+                        </div>
+                    {{/unless}}
+                    <div class="cp-line is-wrap">
+                        <button type="button" class="cp-btn" {{on "click" this.closePay}}>{{t "cp.common.back"}}</button>
+                        <button type="button" class="cp-btn is-primary cp-grow" disabled={{or this.pay.isRunning this.redirecting}} {{on "click" (perform this.pay)}} data-test-cp-invoice-continue>
+                            {{#if (or this.pay.isRunning this.redirecting)}}
+                                {{t "cp.billing.invoice.working"}}
+                            {{else if this.selectedIsRedirect}}
+                                {{t "cp.billing.invoice.continue-card"}}
+                            {{else}}
+                                {{t "cp.billing.invoice.i-have-paid"}}
+                            {{/if}}
+                        </button>
+                    </div>
+                </section>
+            {{/if}}
 
-        {{#if this.orderIdentifier}}
-            <div class="portal-invoice-notes">
-                <div class="field-name">{{t "portal.billing.order"}}</div>
-                <p>
-                    <LinkTo @route="portal.orders.details" @model={{this.orderIdentifier}} class="portal-table-link">
-                        {{this.orderLabel}}
-                    </LinkTo>
-                </p>
-            </div>
+            <section class="cp-card cp-invoice-paper" aria-label={{t "cp.billing.invoice.paper"}} data-test-cp-invoice-paper>
+                <div class="cp-line is-top">
+                    <span class="cp-grow">
+                        <span class="cp-logo is-large" aria-hidden="true">{{#if this.companyLogo}}<img src={{this.companyLogo}} alt="" />{{else}}{{this.companyInitials}}{{/if}}</span>
+                        <b class="cp-invoice-company">{{this.companyName}}</b>
+                    </span>
+                    <span class="cp-invoice-title"><b>{{t "cp.billing.invoice.invoice"}}</b><small class="cp-muted cp-num">{{this.number}}</small></span>
+                </div>
+                <dl class="cp-kv">
+                    {{#if this.billedTo}}<div><dt>{{t "cp.billing.invoice.billed-to"}}</dt><dd>{{this.billedTo}}</dd></div>{{/if}}
+                    {{#if this.dateLabel}}<div><dt>{{t "cp.billing.invoice.date"}}</dt><dd>{{this.dateLabel}}</dd></div>{{/if}}
+                    {{#if this.dueLabel}}<div><dt>{{t "cp.billing.invoice.due"}}</dt><dd>{{this.dueLabel}}</dd></div>{{/if}}
+                    {{#if this.orderId}}
+                        <div><dt>{{t "cp.billing.invoice.order"}}</dt><dd><LinkTo @route="portal.orders.details" @model={{this.orderId}} class="cp-link is-plain cp-num">{{or this.orderLabel (t "cp.billing.open-order")}}</LinkTo></dd></div>
+                    {{/if}}
+                </dl>
+
+                {{#if this.lines.length}}
+                    <table class="cp-table cp-invoice-lines cp-desk-only">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="cp-col-46">{{t "cp.billing.invoice.description"}}</th>
+                                <th scope="col" class="cp-col-12 is-right">{{t "cp.billing.invoice.qty"}}</th>
+                                <th scope="col" class="cp-col-20 is-right">{{t "cp.billing.invoice.unit"}}</th>
+                                <th scope="col" class="cp-col-22 is-right">{{t "cp.billing.invoice.amount"}}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#each this.lines as |line|}}
+                                <tr>
+                                    <td title={{line.description}}>{{line.description}}</td>
+                                    <td class="is-right cp-num">{{line.quantity}}</td>
+                                    <td class="is-right cp-num">{{line.unit}}</td>
+                                    <td class="is-right cp-num">{{line.amount}}</td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                    <div class="cp-phone-only">
+                        {{#each this.lines as |line|}}
+                            <div class="cp-line cp-invoice-line">
+                                <span class="cp-grow"><span class="cp-truncate cp-invoice-line-name">{{line.description}}</span><small class="cp-muted">{{line.quantity}} × {{line.unit}}</small></span>
+                                <span class="cp-num">{{line.amount}}</span>
+                            </div>
+                        {{/each}}
+                    </div>
+                {{else}}
+                    <p class="cp-muted">{{t "cp.billing.invoice.no-lines"}}</p>
+                {{/if}}
+
+                <dl class="cp-kv cp-invoice-totals">
+                    <div><dt>{{t "cp.billing.invoice.subtotal"}}</dt><dd class="cp-num">{{this.subtotal}}</dd></div>
+                    {{#if this.tax}}<div><dt>{{t "cp.billing.invoice.tax"}}</dt><dd class="cp-num">{{this.tax}}</dd></div>{{/if}}
+                    <div><dt>{{t "cp.billing.invoice.total"}}</dt><dd class="cp-num">{{this.total}}</dd></div>
+                    {{#each this.credits as |credit|}}
+                        <div><dt>{{t "cp.billing.invoice.credit-line" number=credit.number}}</dt><dd class="cp-num">− {{credit.amount}}</dd></div>
+                    {{/each}}
+                    {{#if this.paid}}<div><dt>{{t "cp.billing.invoice.paid"}}</dt><dd class="cp-num">− {{this.paid}}</dd></div>{{/if}}
+                    <div class="is-total"><dt>{{t "cp.billing.invoice.balance"}}</dt><dd class="cp-num">{{this.balance}}</dd></div>
+                </dl>
+                {{#if this.invoice.notes}}<p class="cp-muted cp-invoice-notes">{{this.invoice.notes}}</p>{{/if}}
+                {{#if this.invoice.terms}}<p class="cp-muted cp-invoice-notes">{{this.invoice.terms}}</p>{{/if}}
+                <p class="cp-muted">{{t "cp.billing.invoice.thanks"}}</p>
+            </section>
         {{/if}}
     </div>
-</Portal::ContentWrapper>
-
+</main>

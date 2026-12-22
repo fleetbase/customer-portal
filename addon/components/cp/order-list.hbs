@@ -1,0 +1,30 @@
+{{! A table on a computer, cards on a phone. }}
+<table class="cp-table cp-desk-only" data-test-cp-order-table>
+    <thead>
+        <tr>
+            <th scope="col" class="cp-col-17">{{t "cp.order.col.order"}}</th>
+            <th scope="col" class="cp-col-12">{{t "cp.order.col.status"}}</th>
+            <th scope="col" class="cp-col-20">{{t "cp.order.col.from"}}</th>
+            <th scope="col" class="cp-col-20">{{t "cp.order.col.to"}}</th>
+            <th scope="col" class="cp-col-18">{{t "cp.order.col.scheduled"}}</th>
+            <th scope="col" class="cp-col-13">{{t "cp.order.col.type"}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#each this.rows as |row|}}
+            <tr>
+                <td><LinkTo @route="portal.orders.details" @model={{row.id}} class="cp-link cp-num">{{row.tracking}}</LinkTo></td>
+                <td><Cp::OrderTag @order={{row.order}} /></td>
+                <td title={{row.from}}>{{or row.from "-"}}</td>
+                <td title={{row.to}}>{{or row.to "-"}}</td>
+                <td>{{or row.scheduled "-"}}</td>
+                <td>{{or row.type "-"}}</td>
+            </tr>
+        {{/each}}
+    </tbody>
+</table>
+<div class="cp-card is-flush cp-phone-only">
+    {{#each @orders as |order|}}
+        <Cp::OrderCard @order={{order}} />
+    {{/each}}
+</div>

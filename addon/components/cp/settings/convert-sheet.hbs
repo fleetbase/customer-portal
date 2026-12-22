@@ -1,0 +1,23 @@
+<Cp::Sheet @title={{t "cp.account.convert"}} @onClose={{@onClose}} data-test-cp-convert-sheet>
+    <:default>
+    <form class="cp-stack" id="cp-convert" aria-label={{t "cp.account.convert"}} {{on "submit" (perform this.convert)}}>
+        <p>{{t "cp.account.convert-text"}}</p>
+        <div class="cp-field">
+            <label for="cp-convert-name">{{t "cp.account.company-name"}}</label>
+            <span class="cp-input"><input id="cp-convert-name" type="text" autocomplete="organization" value={{this.name}} placeholder={{t "cp.account.company-name"}} {{on "input" (fn this.update "name")}} /></span>
+        </div>
+        <div class="cp-field">
+            <label for="cp-convert-email">{{t "cp.account.billing-email"}}</label>
+            <span class="cp-input"><input id="cp-convert-email" type="email" autocomplete="email" value={{this.email}} {{on "input" (fn this.update "email")}} /></span>
+        </div>
+        <div class="cp-field">
+            <span class="cp-label">{{t "cp.account.phone"}}</span>
+            <span class="cp-input cp-phone"><PhoneInput @value={{this.phone}} @onInput={{this.setPhone}} aria-label={{t "cp.account.phone"}} /></span>
+        </div>
+    </form>
+    </:default>
+    <:footer>
+        <button type="button" class="cp-btn" {{on "click" @onClose}}>{{t "cp.common.cancel"}}</button>
+        <button type="submit" form="cp-convert" class="cp-btn is-primary" disabled={{or this.convert.isRunning (not this.name)}} data-test-cp-convert-save>{{t "cp.account.convert-button"}}</button>
+    </:footer>
+</Cp::Sheet>

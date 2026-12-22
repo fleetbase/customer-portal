@@ -1,0 +1,8 @@
+<div class="cp-note {{if @tone (concat 'is-' @tone)}}" role={{if (eq @tone "critical") "alert" "status"}} ...attributes>
+    <FaIcon @icon={{or @icon (if (eq @tone "ok") "circle-check" (if (or (eq @tone "warn") (eq @tone "critical")) "triangle-exclamation" "circle-info"))}} />
+    <div class="cp-grow">
+        <b>{{@title}}</b>
+        {{#if @text}}<p>{{@text}}</p>{{/if}}
+        {{yield}}
+    </div>
+</div>

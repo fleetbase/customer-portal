@@ -1,1 +1,15 @@
-<Portal::Order::Details @model={{this.model}} />
+<main class="cp-main {{if this.order 'is-full'}}" data-test-cp-order>
+    {{#if this.order}}
+        <Cp::Orders::Details @order={{this.order}} @onUpdate={{this.update}} />
+    {{else}}
+        <LinkTo @route="portal.orders.index" class="cp-link cp-back"><FaIcon @icon="chevron-left" /><span>{{t "cp.nav.orders"}}</span></LinkTo>
+        <div class="cp-head"><div class="cp-grow"><h1>{{t "cp.orders.d.order"}}</h1></div></div>
+        {{#if this.missing}}
+            <Cp::Empty @icon="magnifying-glass" @title={{t "cp.orders.d.missing-title"}} @text={{t "cp.orders.d.missing-text"}}>
+                <LinkTo @route="portal.orders.index" class="cp-btn is-primary">{{t "cp.orders.d.see-orders"}}</LinkTo>
+            </Cp::Empty>
+        {{else}}
+            <Cp::Skel @rows={{5}} />
+        {{/if}}
+    {{/if}}
+</main>

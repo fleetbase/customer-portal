@@ -1,172 +1,249 @@
 import Controller from '@ember/controller';
-import { action } from '@ember/object';
-import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
-import { capitalize } from '@ember/string';
+import { tracked } from '@glimmer/tracking';
+import { action } from '@ember/object';
+import { task } from 'ember-concurrency';
+import { ticketState, TICKET_TONE, ticketId, ticketNumber } from '../../../utils/ticket-view';
+import { trackingNumber, orderIdentifier } from '../../../utils/order-view';
 
 const NAMESPACE = 'customer-portal/int/v1';
 
 export default class PortalSupportDetailsController extends Controller {
     @service fetch;
+    @service intl;
     @service notifications;
     @service currentUser;
-    @service customerSession;
+    @service customerPortalFormat;
 
+    @tracked issue = null;
     @tracked comments = [];
+    @tracked notFound = false;
+    @tracked draft = '';
+    @tracked editing = null;
+    @tracked editDraft = '';
+    @tracked deleting = null;
 
-    get issue() {
-        return this.model?.issue;
+    reset() {
+        this.issue = null;
+        this.comments = [];
+        this.notFound = false;
+        this.draft = '';
+        this.editing = null;
+        this.deleting = null;
     }
 
-    get issueId() {
-        return this.issue?.public_id ?? this.issue?.uuid ?? this.issue?.id;
+    @task({ restartable: true }) *load(id) {
+        try {
+            const response = yield this.fetch.get(`issues/${id}`, {}, { namespace: NAMESPACE });
+            if (!response?.issue) throw new Error('not found');
+            this.issue = response.issue;
+            this.comments = response.comments ?? [];
+        } catch {
+            this.notFound = true;
+        }
     }
 
-    get ticketNumber() {
-        return this.issue?.issue_id ?? this.issue?.public_id ?? this.issue?.id;
+    get id() {
+        return ticketId(this.issue);
     }
 
-    get title() {
-        return this.issue?.title ?? this.ticketNumber ?? 'Support Ticket';
+    get state() {
+        return ticketState(this.issue);
     }
 
-    get reporterName() {
-        return this.issue?.reporter?.name ?? this.issue?.reporter_name ?? this.customerSession.get('name') ?? this.currentUser.name ?? 'Customer';
+    get isClosed() {
+        return this.state === 'closed';
     }
 
-    get reporterEmail() {
-        return this.issue?.reporter?.email ?? this.customerSession.get('email') ?? this.currentUser.email;
+    get stateLabel() {
+        return this.intl.t(`cp.support.state.${this.state}`);
     }
 
-    get reporterInitials() {
-        const name = this.reporterName || 'Customer';
-        const words = name.split(/\s+/).filter(Boolean);
-        const initials = words
-            .slice(0, 2)
-            .map((word) => word.charAt(0))
-            .join('');
-
-        return initials.toUpperCase() || 'C';
+    get tone() {
+        return TICKET_TONE[this.state];
     }
 
-    get statusLabel() {
-        return this.label(this.issue?.status ?? 'open');
+    get number() {
+        return ticketNumber(this.issue);
+    }
+
+    label(kind, value) {
+        if (!value) return null;
+        const key = `cp.support.${kind}.${value}`;
+        return this.intl.exists(key)
+            ? this.intl.t(key)
+            : String(value)
+                  .replace(/[_-]+/g, ' ')
+                  .replace(/^./, (c) => c.toUpperCase());
     }
 
     get priorityLabel() {
-        return this.label(this.issue?.priority ?? 'normal');
+        return this.label('priority', this.issue?.priority);
     }
 
-    get relatedOrder() {
-        return this.issue?.order ?? this.issue?.meta?.order ?? this.issue?.meta?.order_uuid ?? this.issue?.meta?.customer_portal?.order_uuid;
+    get categoryLabel() {
+        return this.label('category', this.issue?.category);
     }
 
-    get hasRelatedOrderDetails() {
-        return typeof this.relatedOrder === 'object' && this.relatedOrder !== null;
+    get tags() {
+        return (Array.isArray(this.issue?.tags) ? this.issue.tags : []).filter(Boolean);
     }
 
-    get relatedOrderId() {
-        const order = this.relatedOrder;
+    get order() {
+        return this.issue?.order ?? null;
+    }
 
-        if (!order || typeof order === 'string') {
-            return order;
+    get orderId() {
+        return this.order ? orderIdentifier(this.order) : (this.issue?.meta?.order_uuid ?? null);
+    }
+
+    get orderLabel() {
+        return this.order ? trackingNumber(this.order) : null;
+    }
+
+    get attachments() {
+        const files = this.issue?.files ?? this.issue?.attachments ?? this.issue?.meta?.attachments ?? [];
+        return (Array.isArray(files) ? files : []).filter(Boolean).map((file) => ({
+            file,
+            name: file.original_filename ?? file.name ?? file.filename ?? this.intl.t('cp.support.attachment'),
+            url: file.url ?? file.download_url ?? file.path,
+            isImage: String(file.content_type ?? '').startsWith('image/'),
+        }));
+    }
+
+    get created() {
+        return this.customerPortalFormat.dayTime(this.issue?.created_at);
+    }
+
+    get updated() {
+        return this.customerPortalFormat.dayTime(this.issue?.updated_at);
+    }
+
+    /** The report and every comment and reply, oldest first; the customer's own on the right. */
+    get messages() {
+        const flat = [];
+        const walk = (list) =>
+            (list ?? []).forEach((comment) => {
+                flat.push(comment);
+                walk(comment.replies);
+            });
+        walk(this.comments);
+        flat.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+        return flat.map((comment) => {
+            const mine = Boolean(comment.editable) || (comment.author_uuid && comment.author_uuid === this.currentUser.id);
+            return {
+                comment,
+                id: comment.public_id ?? comment.uuid ?? comment.id,
+                content: comment.content,
+                mine,
+                editable: Boolean(comment.editable) && !this.isClosed,
+                author: mine ? null : comment.author?.name,
+                time: mine ? this.intl.t('cp.support.you-at', { time: this.whenOf(comment.created_at) }) : this.whenOf(comment.created_at),
+                isEditing: this.editing === comment,
+            };
+        });
+    }
+
+    whenOf(date) {
+        const format = this.customerPortalFormat;
+        const value = format.toDate(date);
+        return value && format.isToday(value) ? format.time(value) : format.dayTime(value);
+    }
+
+    get reportTime() {
+        return this.intl.t('cp.support.you-at', { time: this.whenOf(this.issue?.created_at) });
+    }
+
+    @action setDraft(event) {
+        this.draft = event.target.value;
+    }
+
+    @action replyKey(event) {
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            this.reply.perform();
         }
-
-        return order.public_id ?? order.id ?? order.uuid;
     }
 
-    get relatedOrderLabel() {
-        const order = this.relatedOrder;
+    @action submitReply(event) {
+        event.preventDefault();
+        this.reply.perform();
+    }
 
-        if (!order) {
-            return null;
+    @task({ drop: true }) *reply() {
+        const content = this.draft.trim();
+        if (content.length < 2) return;
+        try {
+            yield this.fetch.post(`issues/${this.id}/comments`, { content }, { namespace: NAMESPACE });
+            this.draft = '';
+            yield this.reloadComments.perform();
+        } catch (error) {
+            this.notifications.serverError(error);
         }
+    }
 
-        if (typeof order === 'string') {
-            return order;
+    @task *reloadComments() {
+        try {
+            const response = yield this.fetch.get(`issues/${this.id}/comments`, {}, { namespace: NAMESPACE });
+            this.comments = response?.comments ?? [];
+        } catch {
+            // The thread stays as it was.
         }
-
-        return order.tracking_number?.tracking_number ?? order.tracking ?? order.public_id ?? order.id ?? order.uuid;
     }
 
-    get issueAttachments() {
-        const attachments = this.issue?.files ?? this.issue?.attachments ?? this.issue?.meta?.attachments ?? [];
-
-        return Array.isArray(attachments) ? attachments.filter(Boolean) : [];
+    @action startEdit(message) {
+        this.editing = message.comment;
+        this.editDraft = message.content ?? '';
     }
 
-    get hasIssueAttachments() {
-        return this.issueAttachments.length > 0;
+    @action cancelEdit() {
+        this.editing = null;
     }
 
-    get issueTags() {
-        const tags = this.issue?.tags ?? [];
-
-        return Array.isArray(tags) ? tags.filter(Boolean) : [];
+    @action setEditDraft(event) {
+        this.editDraft = event.target.value;
     }
 
-    get hasIssueTags() {
-        return this.issueTags.length > 0;
+    @action submitEdit(event) {
+        event.preventDefault();
+        this.saveEdit.perform();
     }
 
-    get hasComments() {
-        return this.comments.length > 0;
-    }
-
-    label(value) {
-        return `${value ?? ''}`
-            .split(/[_-]/)
-            .filter(Boolean)
-            .map((word) => capitalize(word))
-            .join(' ');
-    }
-
-    identifier(comment) {
-        return comment?.public_id ?? comment?.uuid ?? comment?.id;
-    }
-
-    @action async reloadComments() {
-        if (!this.issueId) {
-            return [];
+    @task({ drop: true }) *saveEdit() {
+        const comment = this.editing;
+        const content = this.editDraft.trim();
+        if (!comment || content.length < 2) return;
+        try {
+            yield this.fetch.patch(`issues/${this.id}/comments/${comment.public_id ?? comment.uuid ?? comment.id}`, { content }, { namespace: NAMESPACE });
+            this.editing = null;
+            yield this.reloadComments.perform();
+        } catch (error) {
+            this.notifications.serverError(error);
         }
-
-        const response = await this.fetch.get(`issues/${this.issueId}/comments`, {}, { namespace: NAMESPACE });
-        this.comments = response.comments ?? [];
-
-        return this.comments;
     }
 
-    @action async publishComment(content) {
-        await this.fetch.post(`issues/${this.issueId}/comments`, { content }, { namespace: NAMESPACE });
-        this.notifications.success('Reply posted.');
+    @action askDelete(message) {
+        this.deleting = message.comment;
     }
 
-    @action async publishReply(comment, content) {
-        const commentId = this.identifier(comment);
-
-        await this.fetch.post(`issues/${this.issueId}/comments/${commentId}/replies`, { content }, { namespace: NAMESPACE });
-        this.notifications.success('Reply posted.');
+    @action cancelDelete() {
+        this.deleting = null;
     }
 
-    @action async updateComment(comment) {
-        const commentId = this.identifier(comment);
-
-        await this.fetch.patch(`issues/${this.issueId}/comments/${commentId}`, { content: comment.content }, { namespace: NAMESPACE });
-        this.notifications.success('Comment updated.');
-    }
-
-    @action async deleteComment(comment) {
-        const commentId = this.identifier(comment);
-
-        await this.fetch.delete(`issues/${this.issueId}/comments/${commentId}`, {}, { namespace: NAMESPACE });
-        this.notifications.success('Comment deleted.');
-    }
-
-    @action downloadFile(file) {
-        const url = file?.url ?? file?.download_url ?? file?.path;
-
-        if (url) {
-            window.open(url, '_blank', 'noopener,noreferrer');
+    @task({ drop: true }) *confirmDelete() {
+        const comment = this.deleting;
+        if (!comment) return;
+        try {
+            yield this.fetch.delete(`issues/${this.id}/comments/${comment.public_id ?? comment.uuid ?? comment.id}`, {}, { namespace: NAMESPACE });
+            this.deleting = null;
+            this.notifications.success(this.intl.t('cp.support.reply-deleted'));
+            yield this.reloadComments.perform();
+        } catch (error) {
+            this.notifications.serverError(error);
         }
+    }
+
+    @action openFile(attachment) {
+        if (attachment.url) window.open(attachment.url, '_blank', 'noopener,noreferrer');
     }
 }

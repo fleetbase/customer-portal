@@ -1,75 +1,92 @@
-<div class="bg-white dark:bg-gray-800 py-8 px-4 shadow rounded-lg w-full">
-    <div class="mb-6">
-        <LinkTo @route="portal" class="flex items-center justify-center">
-            <LogoIcon @brand={{@brand}} @size="12" class="rounded-md" />
-        </LinkTo>
-        <h2 class="mt-6 text-center text-lg font-extrabold text-gray-900 dark:text-white truncate">
-            {{t "auth.verification.title"}}
-        </h2>
+{{#if this.isExpired}}
+    <span class="fb-auth-mark is-warn" aria-hidden="true"><FaIcon @icon="clock-rotate-left" @size="lg" /></span>
+    <div class="fb-auth-head">
+        <h1 class="fb-auth-title">{{t "cp.auth.verify.dead-title"}}</h1>
+        <p class="fb-auth-lede">{{t "cp.auth.verify.dead-text"}}</p>
+    </div>
+    <LinkTo @route="portal-auth.login" class="fb-auth-submit" data-test-cp-verify-back>{{t "cp.auth.back-to-sign-in"}}</LinkTo>
+{{else if this.isHelping}}
+    <div class="fb-auth-head">
+        <h1 class="fb-auth-title">{{t "cp.auth.verify.help-title"}}</h1>
+        <p class="fb-auth-lede">{{t "cp.auth.verify.help-text"}}</p>
+    </div>
+    <form aria-label={{t "cp.auth.verify.send-email"}} {{on "submit" (perform this.resendEmail)}} data-test-cp-verify-resend>
+        <label class="fb-auth-field">
+            {{t "cp.auth.email"}}
+            <span class="fb-auth-input">
+                <Input @value={{this.email}} @type="email" autocomplete="email" required placeholder={{t "cp.auth.email-placeholder"}} disabled={{this.isBusy}} />
+            </span>
+        </label>
+        <button type="submit" class="fb-auth-submit" disabled={{this.isBusy}}>
+            {{#if this.resendEmail.isRunning}}<Spinner />{{/if}}
+            {{t "cp.auth.verify.send-email"}}
+        </button>
+    </form>
+    <form aria-label={{t "cp.auth.verify.send-sms"}} {{on "submit" (perform this.resendBySms)}} data-test-cp-verify-sms>
+        <label class="fb-auth-field">
+            {{t "cp.auth.phone"}}
+            <span class="fb-auth-input">
+                <Input @value={{this.phone}} @type="tel" autocomplete="tel" required placeholder="+65 9123 4567" disabled={{this.isBusy}} />
+            </span>
+        </label>
+        <button type="submit" class="cp-auth-secondary" disabled={{this.isBusy}}>
+            {{#if this.resendBySms.isRunning}}<Spinner />{{else}}<FaIcon @icon="mobile-screen" />{{/if}}
+            {{t "cp.auth.verify.send-sms"}}
+        </button>
+    </form>
+    <div class="fb-auth-links">
+        <button type="button" class="fb-auth-link" {{on "click" this.closeHelp}}>{{t "cp.common.back"}}</button>
+    </div>
+{{else}}
+    <div class="fb-auth-head">
+        <h1 class="fb-auth-title">{{if (eq this.sentBy "sms") (t "cp.auth.verify.phone-title") (t "cp.auth.verify.email-title")}}</h1>
+        <p class="fb-auth-lede">
+            {{#if (eq this.sentBy "sms")}}{{t "cp.auth.verify.texted-to" to=this.phone}}{{else if this.email}}{{t "cp.auth.verify.sent-to" to=this.email}}{{else}}{{t
+                    "cp.auth.verify.sent"
+                }}{{/if}}
+        </p>
     </div>
 
-    <InfoBlock @type="info" @icon="shield-halved" @iconSize="lg">
-        {{t "auth.verification.message-text" htmlSafe=true}}
-    </InfoBlock>
+    {{#if this.sentBy}}
+        <Cp::Note @tone="ok" @title={{t "cp.auth.verify.again-title"}} @text={{t "cp.auth.verify.again-text"}} data-test-cp-verify-sent />
+    {{else if this.stillWaiting}}
+        <Cp::Note @tone="info" @title={{t "cp.auth.verify.waiting-title"}} @text={{t "cp.auth.verify.waiting-text"}}>
+            <button type="button" class="cp-link" {{on "click" this.openHelp}}>{{t "cp.auth.verify.no-code"}}</button>
+        </Cp::Note>
+    {{/if}}
 
-    <form class="mt-8 space-y-6" {{on "submit" (perform this.verifyCode)}}>
-        <InputGroup
-            @type="tel"
-            @name={{t "auth.verification.verification-input-label"}}
-            @value={{this.code}}
-            @helpText={{t "auth.verification.verification-code-text"}}
-            @inputClass="input-lg"
-            {{on "input" this.validateInput}}
-            {{did-insert this.validateInitInput}}
-        />
-
-        <div class="flex flex-row items-center space-x-4">
-            <Button
-                @icon="check"
-                @iconPrefix="fas"
-                @buttonType="submit"
-                @type="primary"
-                @size="lg"
-                @text={{t "auth.verification.verify-and-continue"}}
-                @isLoading={{this.verifyCode.isRunning}}
-                @disabled={{not this.isReadyToSubmit}}
-                @onClick={{perform this.verifyCode}}
+    <form
+        class="fb-auth-code-form"
+        aria-label={{t "cp.auth.code.label"}}
+        aria-busy={{if this.verifyCode.isRunning "true" "false"}}
+        {{on "submit" (perform this.verifyCode)}}
+        data-test-cp-verify
+    >
+        {{#each (array this.attempt) key="@identity"}}
+            <OtpInput
+                @variant="boxes"
+                @size={{6}}
+                @value={{this.code}}
+                @ariaLabel={{t "cp.auth.code.label"}}
+                @isInvalid={{if this.error true false}}
+                @onInput={{this.changeCode}}
+                @onInputCompleted={{this.completeCode}}
+                readonly={{this.verifyCode.isRunning}}
+                aria-describedby={{if this.error "cp-verify-error"}}
+                data-test-cp-verify-code
             />
-            <a href="javascript:;" {{on "click" this.onDidntReceiveCode}} class="text-sm text-blue-400 hover:text-blue-300">{{t "auth.verification.didnt-receive-a-code"}}</a>
-        </div>
-
-        {{#if this.stillWaiting}}
-            <div class="flex flex-col flex-grow-0 flex-shrink-0 text-sm bg-yellow-800 border border-yellow-600 px-2 py-2 rounded-md text-yellow-100 my-4 transition-all">
-                <div class="flex flex-row items-start mb-2">
-                    <div class="w-8 flex-grow-0 flex-shrink-0">
-                        <FaIcon @icon="triangle-exclamation" @size="xl" class="pt-1" />
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex-1 text-sm text-yellow-100">
-                            <div>{{t "auth.verification.didnt-receive-a-code" htmlSafe=true}}</div>
-                            <div>{{t "auth.verification.not-sent.alternative-choice" htmlSafe=true}}</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="flex items-center space-x-2">
-                    <Button
-                        @text={{t "auth.verification.not-sent.resend-email"}}
-                        @buttonType="button"
-                        @type="link"
-                        class="text-yellow-100"
-                        @wrapperClass="px-4 py-2 bg-gray-900 bg-opacity-25 hover:opacity-50"
-                        @onClick={{this.resendEmail}}
-                    />
-                    <Button
-                        @text={{t "auth.verification.not-sent.send-by-sms"}}
-                        @buttonType="button"
-                        @type="link"
-                        class="text-yellow-100"
-                        @wrapperClass="px-4 py-2 bg-gray-900 bg-opacity-25 hover:opacity-50"
-                        @onClick={{this.resendBySms}}
-                    />
-                </div>
-            </div>
+        {{/each}}
+        {{#if this.error}}
+            <p id="cp-verify-error" class="fb-auth-error is-centered" role="alert">{{this.error}}</p>
         {{/if}}
+        <button type="submit" class="fb-auth-submit" disabled={{or this.isBusy (not this.isComplete)}} data-test-cp-verify-submit>
+            {{#if this.verifyCode.isRunning}}<Spinner />{{/if}}
+            {{t "cp.auth.verify.confirm"}}
+        </button>
     </form>
-</div>
+
+    <div class="fb-auth-links">
+        <button type="button" class="fb-auth-link" {{on "click" this.openHelp}} data-test-cp-verify-help>{{t "cp.auth.verify.no-code"}}</button>
+        <LinkTo @route="portal-auth.login">{{t "cp.auth.back-to-sign-in"}}</LinkTo>
+    </div>
+{{/if}}

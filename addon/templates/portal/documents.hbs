@@ -1,57 +1,116 @@
-<Portal::ContentWrapper class="portal-page-card portal-table-page-card">
-    <div class="portal-section-header">
-        <div>
-            <div class="portal-section-eyebrow">{{t "portal.documents.eyebrow"}}</div>
-            <h1>{{t "portal.documents.title"}}</h1>
-            <p>{{t "portal.documents.subtitle"}}</p>
-        </div>
-    </div>
-    <div class="next-table-wrapper no-scroll h-auto table-fluid portal-table-panel mt-5">
-        <table class="table table-fixed portal-table">
-            <thead>
-                <tr>
-                    <th class="text-left">{{t "portal.documents.table.document"}}</th>
-                    <th class="text-left">{{t "portal.documents.table.type"}}</th>
-                    <th class="text-left">{{t "portal.documents.table.order"}}</th>
-                    <th class="text-left">{{t "portal.documents.table.created"}}</th>
-                    <th class="text-right">{{t "portal.documents.table.actions"}}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {{#each this.model.documents as |document|}}
-                    <tr>
-                        <td class="font-semibold">{{or document.original_filename document.name document.public_id}}</td>
-                        <td>{{n-a (humanize document.type)}}</td>
-                        <td>{{n-a (or document.order_tracking_number document.order_public_id)}}</td>
-                        <td>{{n-a (format-date-fns document.created_at "yyyy-MM-dd")}}</td>
-                        <td>
-                            <div class="portal-table-actions justify-end">
-                                {{#if document.url}}
-                                    <div class="flex items-center justify-end space-x-2">
-                                        <span class="btn-wrapper inline-flex rounded-md shadow-sm">
-                                            <a href={{document.url}} target="_blank" rel="noopener noreferrer" class="btn btn-default btn-xs"><FaIcon @icon="eye" /></a>
-                                        </span>
-                                        <Button @size="xs" @icon="download" @onClick={{fn this.downloadDocument document}} />
-                                    </div>
-                                {{else}}
-                                    <span class="text-xs text-gray-500">{{t "portal.documents.unavailable"}}</span>
-                                {{/if}}
-                            </div>
-                        </td>
-                    </tr>
-                {{else}}
-                    <tr>
-                        <td colspan="5">
-                            <div class="portal-empty-state portal-table-empty-state">
-                                <div class="portal-empty-state-icon"><FaIcon @icon="folder-open" /></div>
-                                <div class="portal-empty-state-title">{{t "portal.documents.empty-title"}}</div>
-                                <p>{{t "portal.documents.empty-desc"}}</p>
-                            </div>
-                        </td>
-                    </tr>
-                {{/each}}
-            </tbody>
-        </table>
-    </div>
-</Portal::ContentWrapper>
+<main class="cp-main" data-test-cp-documents>
+    <div class="cp-head"><div class="cp-grow"><h1>{{t "cp.documents.title"}}</h1></div></div>
 
+    {{#if this.failed}}
+        <Cp::Note @tone="critical" @title={{t "cp.documents.load-failed"}} @text={{t "cp.documents.load-failed-text"}}>
+            <button type="button" class="cp-link" {{on "click" (perform this.load)}}>{{t "cp.common.try-again"}}</button>
+        </Cp::Note>
+    {{else if this.isLoading}}
+        <Cp::Skel @rows={{5}} />
+    {{else if (not this.documents.length)}}
+        <Cp::Empty @icon="folder-open" @title={{t "cp.documents.empty-title"}} @text={{t "cp.documents.empty-text"}} />
+    {{else}}
+        <div class="cp-line">
+            <span class="cp-input cp-grow">
+                <FaIcon @icon="magnifying-glass" />
+                <input type="search" aria-label={{t "cp.documents.search"}} placeholder={{t "cp.documents.search"}} value={{this.query}} {{on "input" this.search}} />
+            </span>
+            <button type="button" class="cp-btn" aria-label={{t "cp.documents.filter"}} {{on "click" this.openFilter}}>
+                <FaIcon @icon="filter" />
+                <span class="cp-desk-only">{{this.groupLabel}}</span>
+            </button>
+        </div>
+
+        {{#if this.visibleRows.length}}
+            <table class="cp-table cp-desk-only" data-test-cp-document-table>
+                <thead>
+                    <tr>
+                        <th scope="col" class="cp-col-28">{{t "cp.documents.col.document"}}</th>
+                        <th scope="col" class="cp-col-18">{{t "cp.documents.col.type"}}</th>
+                        <th scope="col" class="cp-col-18">{{t "cp.documents.col.order"}}</th>
+                        <th scope="col" class="cp-col-15">{{t "cp.documents.col.created"}}</th>
+                        <th scope="col" class="cp-col-21 is-right"><span class="cp-sr-only">{{t "cp.documents.col.actions"}}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each this.visibleRows as |row|}}
+                        <tr>
+                            <td title={{row.name}}><b class="cp-doc-name">{{row.name}}</b></td>
+                            <td>{{row.typeLabel}}</td>
+                            <td>
+                                {{#if row.orderId}}
+                                    <LinkTo @route="portal.orders.details" @model={{row.orderId}} class="cp-link cp-num">{{or row.orderLabel (t "cp.billing.open-order")}}</LinkTo>
+                                {{else}}
+                                    <span class="cp-muted">-</span>
+                                {{/if}}
+                            </td>
+                            <td>{{row.created}}</td>
+                            <td class="is-right">
+                                {{#if row.url}}
+                                    <span class="cp-table-actions">
+                                        <button type="button" class="cp-link" {{on "click" (fn this.view row)}}>{{t "cp.common.open"}}</button>
+                                        <button type="button" class="cp-link" {{on "click" (fn this.download row)}}>{{t "cp.common.download"}}</button>
+                                    </span>
+                                {{else}}
+                                    <span class="cp-muted">{{t "cp.documents.not-ready"}}</span>
+                                {{/if}}
+                            </td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            <div class="cp-card is-flush cp-phone-only">
+                {{#each this.visibleRows as |row|}}
+                    <div class="cp-row">
+                        <button type="button" class="cp-doc-open" disabled={{not row.url}} {{on "click" (fn this.view row)}}>
+                            <span class="cp-row-icon"><FaIcon @icon={{row.icon}} /></span>
+                            <span class="cp-grow"><b>{{row.name}}</b><small>{{row.typeLabel}}, {{row.created}}</small></span>
+                        </button>
+                        {{#if row.url}}
+                            <button type="button" class="cp-icon-btn" aria-label={{t "cp.documents.download-name" name=row.name}} {{on "click" (fn this.download row)}}><FaIcon @icon="download" /></button>
+                        {{else}}
+                            <span class="cp-muted cp-doc-pending">{{t "cp.documents.not-ready-short"}}</span>
+                        {{/if}}
+                    </div>
+                {{/each}}
+            </div>
+        {{else}}
+            <Cp::Empty @icon="magnifying-glass" @title={{t "cp.documents.no-match"}} @text={{t "cp.documents.no-match-text"}}>
+                <button type="button" class="cp-btn" {{on "click" this.clearSearch}}>{{t "cp.documents.clear-search"}}</button>
+            </Cp::Empty>
+        {{/if}}
+    {{/if}}
+</main>
+
+{{#if this.filterOpen}}
+    <Cp::Sheet @title={{t "cp.documents.show"}} @onClose={{this.closeFilter}}>
+        <div class="cp-stack is-tight" role="radiogroup" aria-label={{t "cp.documents.show"}}>
+            {{#each this.groups as |option|}}
+                <button type="button" role="radio" class="cp-option" aria-checked={{if (eq option.value this.group) "true" "false"}} {{on "click" (fn this.pickGroup option.value)}}>
+                    <span class="cp-radio"></span>
+                    <b>{{option.label}}</b>
+                </button>
+            {{/each}}
+        </div>
+    </Cp::Sheet>
+{{/if}}
+
+{{#if this.viewing}}
+    <Cp::Sheet @title={{this.viewing.name}} @subtitle={{concat this.viewing.typeLabel ", " this.viewing.created}} @wide={{true}} @onClose={{this.closeView}}>
+        <:default>
+        <div class="cp-doc-preview">
+            {{#if this.viewing.isImage}}
+                <img src={{this.viewing.url}} alt={{this.viewing.name}} />
+            {{else}}
+                <iframe src={{this.viewing.url}} title={{this.viewing.name}}></iframe>
+            {{/if}}
+        </div>
+        </:default>
+        <:footer>
+            {{#if this.viewing.orderId}}
+                <LinkTo @route="portal.orders.details" @model={{this.viewing.orderId}} class="cp-btn" {{on "click" this.closeView}}>{{t "cp.documents.open-order"}}</LinkTo>
+            {{/if}}
+            <button type="button" class="cp-btn is-primary" {{on "click" (fn this.download this.viewing)}}><FaIcon @icon="download" /><span>{{t "cp.common.download"}}</span></button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}

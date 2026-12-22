@@ -19,10 +19,27 @@ export default class PortalAuthLoginController extends Controller {
     @service intl;
     @service fetch;
 
-    queryParams = ['redirect'];
+    queryParams = ['redirect', 'changed'];
 
     /** The page of this site to go back to after login. */
     @tracked redirect = null;
+
+    /** Set after a new password was saved: the page says so. */
+    @tracked changed = null;
+
+    /**
+     * Why the last try failed, shown above the form: `bad` (email and password do not
+     * match), `three` (three tries in a row), `console` (a staff account), `net` (no answer).
+     */
+    @tracked notice = null;
+
+    /** The password field shows what is typed. */
+    @tracked showPassword = false;
+
+    /** A link from an email or another page sent the customer here. */
+    get cameFromLink() {
+        return isLocalPath(this.redirect) && this.redirect.split('?')[0] !== '/customer-portal';
+    }
 
     /**
      * Whether or not to remember the users session
@@ -112,6 +129,8 @@ export default class PortalAuthLoginController extends Controller {
 
         // start loader
         this.set('isLoading', true);
+        this.notice = null;
+        this.changed = null;
         // set where to redirect on login
         this.setRedirect();
 
@@ -176,6 +195,15 @@ export default class PortalAuthLoginController extends Controller {
         return this.failure(error);
     }
 
+    @action toggleShowPassword() {
+        this.showPassword = !this.showPassword;
+    }
+
+    /** The courier's public tracking page, which needs no account. */
+    @action trackOrder() {
+        return this.hostRouter.transitionTo('virtual', 'track-order');
+    }
+
     /**
      * Transition to forgot password screen, if email is set - set it.
      */
@@ -213,8 +241,7 @@ export default class PortalAuthLoginController extends Controller {
      * @memberof AuthPortalLoginController
      */
     @action sendUserForPasswordReset(email) {
-        this.notifications.warning(this.intl.t('auth.login.password-reset-required'));
-        return this.hostRouter.transitionTo('customer-portal.portal-auth.forgot-password', { queryParams: { email } }).then(() => {
+        return this.hostRouter.transitionTo('customer-portal.portal-auth.forgot-password', { queryParams: { email, reason: 'reset' } }).then(() => {
             this.reset('error');
         });
     }
@@ -226,6 +253,21 @@ export default class PortalAuthLoginController extends Controller {
      */
     @action transitionToConsole() {
         this.hostRouter.transitionTo('auth.login');
+    }
+
+    /** Which notice a failed sign-in shows. */
+    noticeFor(error) {
+        const message = String(error?.message ?? error ?? '');
+
+        if (/console users|console_login_not_allowed/i.test(message)) {
+            return 'console';
+        }
+
+        if (/failed to fetch|networkerror|network request|load failed|timed? ?out/i.test(message) || error?.status === 0) {
+            return 'net';
+        }
+
+        return this.failedAttempts >= 3 ? 'three' : 'bad';
     }
 
     /**
@@ -256,7 +298,8 @@ export default class PortalAuthLoginController extends Controller {
      * @void
      */
     failure(error) {
-        this.notifications.serverError(error);
+        // The page says what went wrong above the form, instead of a toast that goes away.
+        this.notice = this.noticeFor(error);
         this.reset('error');
     }
 
@@ -285,6 +328,8 @@ export default class PortalAuthLoginController extends Controller {
                 this.identity = null;
                 this.redirect = null;
                 this.password = null;
+                this.notice = null;
+                this.failedAttempts = 0;
                 this.isValidating = false;
                 break;
             case 'error':

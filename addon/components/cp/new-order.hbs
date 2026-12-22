@@ -1,0 +1,176 @@
+<main class="cp-main {{if this.isWizard 'is-full'}}" data-test-cp-new-order>
+    {{#if this.isWizard}}
+        <div class="cp-no">
+            <div class="cp-no-panel">
+                <div class="cp-no-top">
+                    <div class="cp-line">
+                        {{#if (eq this.stepIndex 0)}}
+                            <button type="button" class="cp-icon-btn" aria-label={{t "cp.new-order.close"}} {{on "click" this.close}} data-test-cp-new-order-close><FaIcon
+                                    @icon="xmark"
+                                /></button>
+                        {{else}}
+                            <button type="button" class="cp-icon-btn" aria-label={{t "cp.common.back"}} {{on "click" this.back}} data-test-cp-new-order-back><FaIcon
+                                    @icon="chevron-left"
+                                /></button>
+                        {{/if}}
+                        <span class="cp-grow">
+                            <small class="cp-muted">{{t "cp.new-order.step-of" n=this.stepNumber total=4}}</small>
+                            <b class="cp-no-step-name">{{this.stepName}}</b>
+                        </span>
+                        <button type="button" class="cp-link" {{on "click" this.saveForLater}} data-test-cp-new-order-save>{{t "cp.new-order.save-for-later"}}</button>
+                    </div>
+                    <div class="cp-no-bars" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow={{this.stepNumber}} aria-label={{t "cp.new-order.progress"}}>
+                        {{#each this.stepBars as |bar|}}<i class={{if bar.on "is-on"}}></i>{{/each}}
+                    </div>
+                </div>
+                <div class="cp-no-body">
+                    <h1 class="cp-no-title">{{this.stepTitle}}</h1>
+                    {{#if (eq this.step "where")}}
+                        <Cp::NewOrder::Where @wizard={{this}} />
+                    {{else if (eq this.step "what")}}
+                        <Cp::NewOrder::What @wizard={{this}} />
+                    {{else if (eq this.step "when")}}
+                        <Cp::NewOrder::When @wizard={{this}} />
+                    {{else if (eq this.step "quote")}}
+                        <Cp::NewOrder::Quote @wizard={{this}} />
+                    {{/if}}
+                </div>
+                <div class="cp-bar cp-no-foot">
+                    {{#if (eq this.step "quote")}}
+                        <button
+                            type="button"
+                            class="cp-btn is-primary is-full"
+                            disabled={{or this.isLoadingQuotes this.createOrder.isRunning}}
+                            {{on "click" this.submit}}
+                            data-test-cp-new-order-submit
+                        >
+                            {{#if this.createOrder.isRunning}}{{t "cp.new-order.quote.sending"}}{{else}}{{this.submitLabel}}{{/if}}
+                        </button>
+                    {{else if (eq this.step "when")}}
+                        <button type="button" class="cp-btn is-primary is-full" {{on "click" this.next}} data-test-cp-new-order-next>{{t "cp.new-order.when.see-quotes"}}</button>
+                    {{else}}
+                        <button type="button" class="cp-btn is-primary is-full" {{on "click" this.next}} data-test-cp-new-order-next>{{t "cp.common.next"}}</button>
+                    {{/if}}
+                </div>
+            </div>
+            <div class="cp-no-map cp-desk-only">
+                <Cp::Map @pins={{this.pins}} @planned={{true}} @padding={{array 60 60 60 60}} @interactive={{true}} @label={{t "cp.new-order.map"}} />
+            </div>
+        </div>
+    {{else}}
+        <div class="cp-line cp-phone-only">
+            <LinkTo @route="portal.orders.index" class="cp-link cp-back"><FaIcon @icon="chevron-left" />{{t "cp.nav.orders"}}</LinkTo>
+        </div>
+        {{#if (eq this.step "done")}}
+            <div class="cp-narrow">
+                <div class="cp-empty" data-test-cp-new-order-sent>
+                    <span class="cp-done-mark"><FaIcon @icon="check" @size="lg" /></span>
+                    <h2 class="cp-no-sent-title">{{t "cp.new-order.done.title"}}</h2>
+                    <p>{{t "cp.new-order.done.text"}}</p>
+                    {{#if this.trackingNumber}}<b class="cp-num">{{this.trackingNumber}}</b>{{/if}}
+                    <div class="cp-stack is-tight cp-no-sent-actions">
+                        <button type="button" class="cp-btn is-primary is-full" {{on "click" this.follow}}>{{t "cp.new-order.done.follow"}}</button>
+                        <button type="button" class="cp-btn is-full" {{on "click" this.sendAnother}}>{{t "cp.new-order.done.another"}}</button>
+                    </div>
+                </div>
+            </div>
+        {{else if (eq this.step "resume")}}
+            <div class="cp-narrow">
+                <div class="cp-head"><div class="cp-grow"><h1>{{t "cp.nav.new-order"}}</h1></div></div>
+                <div class="cp-card" data-test-cp-new-order-resume>
+                    <h2>{{t "cp.new-order.resume.title"}}</h2>
+                    <div class="cp-row cp-no-row-flat">
+                        <span class="cp-row-icon"><FaIcon @icon="pen" /></span>
+                        <span class="cp-grow"><b>{{this.savedDraftTitle}}</b><small>{{this.savedDraftWhen}}</small></span>
+                    </div>
+                    <div class="cp-line is-even">
+                        <button type="button" class="cp-btn" {{on "click" this.startAgain}}>{{t "cp.new-order.resume.start-again"}}</button>
+                        <button type="button" class="cp-btn is-primary" {{on "click" this.carryOn}}>{{t "cp.new-order.resume.carry-on"}}</button>
+                    </div>
+                </div>
+                {{#if this.recentOrders.length}}
+                    <div class="cp-card is-flush">
+                        <div class="cp-card-head"><h2>{{t "cp.new-order.resume.repeat"}}</h2></div>
+                        {{#each this.recentOrders as |recent|}}
+                            <button type="button" class="cp-row" {{on "click" (fn this.repeat recent.order)}}>
+                                <span class="cp-row-icon"><FaIcon @icon="rotate-right" /></span>
+                                <span class="cp-grow"><b>{{recent.title}}</b><small>{{recent.detail}}</small></span>
+                                <FaIcon @icon="chevron-right" />
+                            </button>
+                        {{/each}}
+                    </div>
+                {{/if}}
+            </div>
+        {{else if (eq this.step "off")}}
+            <div class="cp-narrow">
+                <div class="cp-head"><div class="cp-grow"><h1>{{t "cp.nav.new-order"}}</h1></div></div>
+                <Cp::Empty @icon="box" @title={{t "cp.new-order.off.title"}} @text={{t "cp.new-order.off.text" courier=this.brandName}} data-test-cp-new-order-off>
+                    <LinkTo @route="portal.orders.index" class="cp-btn is-primary">{{t "cp.new-order.off.orders"}}</LinkTo>
+                </Cp::Empty>
+            </div>
+        {{/if}}
+    {{/if}}
+</main>
+
+{{#if this.typeSheetOpen}}
+    <Cp::Sheet @title={{t "cp.new-order.where.type"}} @onClose={{this.closeTypeSheet}}>
+        <div class="cp-stack is-tight" role="radiogroup" aria-label={{t "cp.new-order.where.type"}}>
+            {{#each this.orderConfigs as |orderConfig|}}
+                <button
+                    type="button"
+                    role="radio"
+                    class="cp-option"
+                    aria-checked={{if (eq orderConfig this.draft.orderConfig) "true" "false"}}
+                    {{on "click" (fn this.pickOrderConfig orderConfig)}}
+                >
+                    <span class="cp-radio"></span>
+                    <span class="cp-grow"><b>{{orderConfig.name}}</b>{{#if orderConfig.description}}<small>{{orderConfig.description}}</small>{{/if}}</span>
+                </button>
+            {{/each}}
+        </div>
+    </Cp::Sheet>
+{{/if}}
+
+{{#if this.placeSheet}}
+    <Cp::NewOrder::PlaceSheet @wizard={{this}} />
+{{/if}}
+
+{{#if this.addressSheet}}
+    <Cp::NewOrder::AddressSheet
+        @place={{this.addressSheet.place}}
+        @mode={{this.addressSheet.mode}}
+        @isSaving={{this.saveAddress.isRunning}}
+        @onSave={{perform this.saveAddress}}
+        @onClose={{this.closeAddressSheet}}
+    />
+{{/if}}
+
+{{#if this.itemSheet}}
+    <Cp::NewOrder::ItemSheet @entity={{this.itemSheet.entity}} @isNew={{eq this.itemSheet.index null}} @onSave={{this.saveItem}} @onClose={{this.closeItem}} />
+{{/if}}
+
+{{#if this.payOpen}}
+    <Cp::Sheet
+        @title={{t "cp.new-order.pay.title" amount=this.quoteAmount}}
+        @subtitle={{t "cp.new-order.pay.subtitle" type=this.summary.type from=this.summary.collect to=this.summary.deliver}}
+        @onClose={{this.closePay}}
+    >
+        <:default>
+        <div class="cp-no-checkout" {{did-insert this.mountCheckout}} {{will-destroy this.unmountCheckout}} data-test-cp-new-order-checkout></div>
+        <p class="cp-muted cp-no-checkout-note"><FaIcon @icon="lock" /> {{t "cp.new-order.pay.note"}}</p>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.closePay}}>{{t "cp.common.back"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}
+
+{{#if this.isFinishing}}
+    <div class="cp-sheet-scrim cp-no-finishing" role="alertdialog" aria-modal="true" aria-label={{t "cp.new-order.finishing.title"}}>
+        <div class="cp-card cp-no-finishing-card">
+            <span class="cp-spinner"></span>
+            <h2>{{t "cp.new-order.finishing.title"}}</h2>
+            <p class="cp-muted">{{t "cp.new-order.finishing.text"}}</p>
+        </div>
+    </div>
+{{/if}}

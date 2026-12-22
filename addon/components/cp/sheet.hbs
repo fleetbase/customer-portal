@@ -1,0 +1,17 @@
+{{#in-element this.destination insertBefore=null}}
+    <div class="cp-sheet-scrim" role="presentation" {{on "click" this.clickScrim}} {{did-insert this.setup}} {{will-destroy this.teardown}}>
+        <div class="cp-sheet {{if @wide 'is-wide'}}" role="dialog" aria-modal="true" aria-label={{@title}} data-test-cp-sheet ...attributes>
+            <div class="cp-sheet-head">
+                <div class="cp-grow">
+                    <h2>{{@title}}</h2>
+                    {{#if @subtitle}}<p>{{@subtitle}}</p>{{/if}}
+                </div>
+                <button type="button" class="cp-icon-btn" aria-label={{t "cp.common.close"}} {{on "click" this.close}} data-test-cp-sheet-close><FaIcon @icon="xmark" /></button>
+            </div>
+            <div class="cp-sheet-body">{{yield}}</div>
+            {{#if (has-block "footer")}}
+                <div class="cp-sheet-foot">{{yield to="footer"}}</div>
+            {{/if}}
+        </div>
+    </div>
+{{/in-element}}

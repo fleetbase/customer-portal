@@ -1,0 +1,14 @@
+<Cp::Sheet @title={{t "cp.menu.language"}} @onClose={{@onClose}}>
+    <div class="cp-input">
+        <FaIcon @icon="magnifying-glass" />
+        <input type="search" aria-label={{t "cp.menu.search-languages"}} placeholder={{t "cp.menu.search-languages"}} value={{this.query}} {{on "input" this.search}} />
+    </div>
+    <div class="cp-stack is-tight" role="radiogroup" aria-label={{t "cp.menu.language"}}>
+        {{#each this.options as |option|}}
+            <button type="button" role="radio" class="cp-option" aria-checked={{if (eq option.value this.language.currentLocale) "true" "false"}} lang={{option.lang}} {{on "click" (fn this.pick option.value)}}>
+                <span class="cp-radio"></span>
+                <span class="cp-grow"><b>{{option.label}}</b>{{#if option.hint}}<small>{{option.hint}}</small>{{/if}}</span>
+            </button>
+        {{/each}}
+    </div>
+</Cp::Sheet>

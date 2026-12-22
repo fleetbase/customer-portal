@@ -1,165 +1,101 @@
-<Portal::ContentWrapper class="portal-page-card portal-support-ticket-page">
-    {{#if this.issue}}
-        <div class="portal-ticket-header">
-            <div class="portal-ticket-header-main">
-                <LinkTo @route="portal.support" class="portal-ticket-back-link">
-                    <FaIcon @icon="arrow-left" />
-                    <span>{{t "portal.support.back-to-support"}}</span>
-                </LinkTo>
-                <div class="portal-section-eyebrow">{{t "portal.support.eyebrow"}}</div>
-                <h1>{{this.title}}</h1>
-                <div class="portal-ticket-badge-row">
-                    <Badge @status={{this.issue.status}} @text={{this.statusLabel}} />
-                    <Badge @status={{this.issue.priority}} @text={{this.priorityLabel}} />
-                    <span class="portal-ticket-id">{{this.ticketNumber}}</span>
-                </div>
-                {{#if this.hasIssueTags}}
-                    <div class="portal-ticket-tag-row">
-                        {{#each this.issueTags as |tag|}}
-                            <Badge @status="info" @text={{tag}} @hideStatusDot={{true}} />
-                        {{/each}}
-                    </div>
-                {{/if}}
-            </div>
-            <div class="portal-ticket-header-dates">
-                <div>
-                    <span>{{t "portal.support.details.created"}}</span>
-                    <strong>{{n-a (format-date-fns this.issue.created_at "MMM d, yyyy HH:mm")}}</strong>
-                </div>
-                <div>
-                    <span>{{t "portal.support.details.last-updated"}}</span>
-                    <strong>{{n-a (format-date-fns this.issue.updated_at "MMM d, yyyy HH:mm")}}</strong>
-                </div>
-            </div>
-        </div>
+<main class="cp-main" data-test-cp-ticket>
+    <LinkTo @route="portal.support.index" class="cp-link cp-back"><FaIcon @icon="chevron-left" />{{t "cp.support.title"}}</LinkTo>
 
-        <div class="portal-ticket-layout">
-            <main class="portal-ticket-conversation">
-                <article class="portal-ticket-message portal-ticket-message-original">
-                    <div class="portal-ticket-avatar" aria-hidden="true">{{this.reporterInitials}}</div>
-                    <div class="portal-ticket-message-content">
-                        <div class="portal-ticket-message-meta">
-                            <div>
-                                <div class="portal-ticket-message-author">{{this.reporterName}}</div>
-                                {{#if this.reporterEmail}}
-                                    <div class="portal-ticket-message-subtitle">{{this.reporterEmail}}</div>
-                                {{/if}}
-                            </div>
-                            <time>{{n-a (format-date-fns this.issue.created_at "MMM d, yyyy 'at' h:mm a")}}</time>
-                        </div>
-                        <div class="portal-ticket-report">{{n-a this.issue.report}}</div>
-
-                        {{#if this.hasIssueAttachments}}
-                            <div class="portal-ticket-attachments">
-                                <div class="portal-ticket-attachments-title">{{this.issueAttachments.length}} {{if (eq this.issueAttachments.length 1) (t "portal.support.details.attachment") (t "portal.support.details.attachments")}}</div>
-                                <div class="portal-ticket-attachment-grid">
-                                    {{#each this.issueAttachments as |file|}}
-                                        <File @file={{file}} @onDownload={{this.downloadFile}} />
-                                    {{/each}}
-                                </div>
-                            </div>
-                        {{/if}}
-                    </div>
-                </article>
-
-                <section class="portal-ticket-thread">
-                    <div class="portal-ticket-thread-header">
-                        <div>
-                            <div class="portal-ticket-section-title">{{t "portal.support.details.correspondence"}}</div>
-                            <p>{{t "portal.support.details.correspondence-subtitle"}}</p>
-                        </div>
-                    </div>
-
-                    <CommentThread
-                        @subject={{this.issue}}
-                        @subjectType="fleet-ops:issue"
-                        @comments={{this.comments}}
-                        @onReloadComments={{this.reloadComments}}
-                        @onPublishComment={{this.publishComment}}
-                        @onPublishReply={{this.publishReply}}
-                        @onUpdateComment={{this.updateComment}}
-                        @onDeleteComment={{this.deleteComment}}
-                        class="portal-support-comment-thread"
-                    />
-
-                    {{#unless this.hasComments}}
-                        <div class="portal-ticket-no-replies">
-                            <FaIcon @icon="comments" />
-                            <span>{{t "portal.support.details.no-replies"}}</span>
-                        </div>
-                    {{/unless}}
-                </section>
-            </main>
-
-            <aside class="portal-ticket-meta-rail">
-                <div class="portal-ticket-meta-section">
-                    <div class="portal-ticket-section-title">{{t "portal.support.details.ticket-details"}}</div>
-                    <dl>
-                        <div>
-                            <dt>{{t "portal.support.details.ticket"}}</dt>
-                            <dd>{{this.ticketNumber}}</dd>
-                        </div>
-                        <div>
-                            <dt>{{t "portal.support.details.status"}}</dt>
-                            <dd><Badge @status={{this.issue.status}} @text={{this.statusLabel}} /></dd>
-                        </div>
-                        <div>
-                            <dt>{{t "portal.support.details.priority"}}</dt>
-                            <dd><Badge @status={{this.issue.priority}} @text={{this.priorityLabel}} /></dd>
-                        </div>
-                        {{#if this.relatedOrderLabel}}
-                            <div>
-                                <dt>{{t "portal.support.details.related-order"}}</dt>
-                                <dd>
-                                    {{#if this.hasRelatedOrderDetails}}
-                                        <LinkTo @route="portal.orders.details" @model={{this.relatedOrderId}} class="portal-ticket-related-order-link">
-                                            <FaIcon @icon="box" />
-                                            <span>{{this.relatedOrderLabel}}</span>
-                                        </LinkTo>
-                                    {{else}}
-                                        {{this.relatedOrderLabel}}
-                                    {{/if}}
-                                </dd>
-                            </div>
-                        {{/if}}
-                        <div>
-                            <dt>{{t "portal.support.details.tags"}}</dt>
-                            <dd>
-                                {{#if this.hasIssueTags}}
-                                    <div class="portal-ticket-meta-tags">
-                                        {{#each this.issueTags as |tag|}}
-                                            <Badge @status="info" @text={{tag}} @hideStatusDot={{true}} />
-                                        {{/each}}
-                                    </div>
-                                {{else}}
-                                    {{t "portal.support.details.none"}}
-                                {{/if}}
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-
-                <div class="portal-ticket-meta-section">
-                    <div class="portal-ticket-section-title">{{t "portal.support.details.timeline"}}</div>
-                    <dl>
-                        <div>
-                            <dt>{{t "portal.support.details.created"}}</dt>
-                            <dd>{{n-a (format-date-fns this.issue.created_at "MMM d, yyyy HH:mm")}}</dd>
-                        </div>
-                        <div>
-                            <dt>{{t "portal.support.details.last-updated"}}</dt>
-                            <dd>{{n-a (format-date-fns this.issue.updated_at "MMM d, yyyy HH:mm")}}</dd>
-                        </div>
-                    </dl>
-                </div>
-            </aside>
-        </div>
+    {{#if this.notFound}}
+        <Cp::Empty @icon="magnifying-glass" @title={{t "cp.support.not-found"}} @text={{t "cp.support.not-found-text"}}>
+            <LinkTo @route="portal.support.index" class="cp-btn is-primary">{{t "cp.support.see-tickets"}}</LinkTo>
+        </Cp::Empty>
+    {{else if (not this.issue)}}
+        <Cp::Skel @rows={{5}} />
     {{else}}
-        <div class="portal-empty-state">
-            <div class="portal-empty-state-icon"><FaIcon @icon="headset" /></div>
-            <div class="portal-empty-state-title">{{t "portal.support.not-found-title"}}</div>
-            <p>{{t "portal.support.not-found-desc"}}</p>
+        <div class="cp-head"><div class="cp-grow"><h1>{{or this.issue.title this.number}}</h1></div></div>
+
+        <div class="cp-two">
+            <section class="cp-card cp-thread" aria-label={{t "cp.support.conversation"}}>
+                <div class="cp-msg is-me">
+                    <span class="cp-msg-text">{{this.issue.report}}</span>
+                    {{#each this.attachments as |attachment|}}
+                        <button type="button" class="cp-msg-file" {{on "click" (fn this.openFile attachment)}}>
+                            <FaIcon @icon={{if attachment.isImage "image" "paperclip"}} /><span class="cp-truncate">{{attachment.name}}</span>
+                        </button>
+                    {{/each}}
+                    <small>{{this.reportTime}}</small>
+                </div>
+                {{#each this.messages as |message|}}
+                    {{#if message.isEditing}}
+                        <form class="cp-msg is-me is-editing" {{on "submit" this.submitEdit}}>
+                            <textarea class="cp-textarea" aria-label={{t "cp.support.edit-reply"}} {{on "input" this.setEditDraft}}>{{this.editDraft}}</textarea>
+                            <div class="cp-line">
+                                <button type="button" class="cp-btn is-small" {{on "click" this.cancelEdit}}>{{t "cp.common.cancel"}}</button>
+                                <button type="submit" class="cp-btn is-small is-primary" disabled={{this.saveEdit.isRunning}}>{{t "cp.common.save"}}</button>
+                            </div>
+                        </form>
+                    {{else}}
+                        <div class="cp-msg {{if message.mine 'is-me'}}">
+                            {{#if message.author}}<b>{{message.author}}</b>{{/if}}
+                            <span class="cp-msg-text">{{message.content}}</span>
+                            <small>{{message.time}}</small>
+                            {{#if message.editable}}
+                                <span class="cp-line">
+                                    <button type="button" class="cp-link" {{on "click" (fn this.startEdit message)}}>{{t "cp.common.edit"}}</button>
+                                    <button type="button" class="cp-link is-danger" {{on "click" (fn this.askDelete message)}}>{{t "cp.common.delete"}}</button>
+                                </span>
+                            {{/if}}
+                        </div>
+                    {{/if}}
+                {{/each}}
+                <div class="cp-thread-reply cp-desk-only">
+                    <Cp::Support::ReplyBox
+                        @closed={{this.isClosed}}
+                        @orderId={{this.orderId}}
+                        @value={{this.draft}}
+                        @busy={{this.reply.isRunning}}
+                        @onInput={{this.setDraft}}
+                        @onKey={{this.replyKey}}
+                        @onSubmit={{this.submitReply}}
+                    />
+                </div>
+            </section>
+
+            <section class="cp-card" aria-labelledby="cp-ticket-about">
+                <h2 id="cp-ticket-about">{{t "cp.support.about-ticket"}}</h2>
+                <dl class="cp-kv">
+                    <div><dt>{{t "cp.support.col.number"}}</dt><dd class="cp-num">{{this.number}}</dd></div>
+                    <div><dt>{{t "cp.support.col.status"}}</dt><dd><span class="cp-tag {{if this.tone (concat 'is-' this.tone)}}">{{this.stateLabel}}</span></dd></div>
+                    {{#if this.priorityLabel}}<div><dt>{{t "cp.support.col.priority"}}</dt><dd>{{this.priorityLabel}}</dd></div>{{/if}}
+                    {{#if this.categoryLabel}}<div><dt>{{t "cp.support.form.about"}}</dt><dd>{{this.categoryLabel}}</dd></div>{{/if}}
+                    {{#if this.orderId}}
+                        <div><dt>{{t "cp.support.form.order"}}</dt><dd><LinkTo @route="portal.orders.details" @model={{this.orderId}} class="cp-link is-plain cp-num">{{or this.orderLabel (t "cp.billing.open-order")}}</LinkTo></dd></div>
+                    {{/if}}
+                    {{#if this.tags.length}}<div><dt>{{t "cp.support.form.tags"}}</dt><dd>{{join ", " this.tags}}</dd></div>{{/if}}
+                    <div><dt>{{t "cp.support.created"}}</dt><dd>{{this.created}}</dd></div>
+                    <div><dt>{{t "cp.support.col.updated"}}</dt><dd>{{this.updated}}</dd></div>
+                </dl>
+            </section>
         </div>
     {{/if}}
-</Portal::ContentWrapper>
-
+</main>
+{{#if this.issue}}
+    <div class="cp-bar cp-phone-only">
+        <Cp::Support::ReplyBox
+            @closed={{this.isClosed}}
+            @orderId={{this.orderId}}
+            @value={{this.draft}}
+            @busy={{this.reply.isRunning}}
+            @onInput={{this.setDraft}}
+            @onKey={{this.replyKey}}
+            @onSubmit={{this.submitReply}}
+        />
+    </div>
+{{/if}}
+{{#if this.deleting}}
+    <Cp::Sheet @title={{t "cp.support.delete-title"}} @onClose={{this.cancelDelete}}>
+        <:default>
+        <p>{{t "cp.support.delete-text"}}</p>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.cancelDelete}}>{{t "cp.common.keep"}}</button>
+            <button type="button" class="cp-btn is-danger" disabled={{this.confirmDelete.isRunning}} {{on "click" (perform this.confirmDelete)}}>{{t "cp.common.delete"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}

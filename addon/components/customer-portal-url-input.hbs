@@ -1,1 +1,16 @@
-<Input @value={{this.value}} placeholder={{this.placeholder}} class="form-input" {{did-insert this.createMask}} ...attributes />
+<span class="cp-input {{if @invalid 'is-invalid'}} cp-url-input">
+    <span class="cp-muted cp-url-prefix cp-desk-only">{{this.prefix}}</span>
+    <input
+        id={{@id}}
+        type="text"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        value={{this.value}}
+        placeholder={{@placeholder}}
+        disabled={{@disabled}}
+        aria-invalid={{if @invalid "true"}}
+        {{on "input" this.input}}
+        ...attributes
+    />
+</span>

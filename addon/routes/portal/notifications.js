@@ -1,5 +1,6 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
+import { DEFAULT_PREFERENCES } from '../../controllers/portal/notifications';
 
 export default class PortalNotificationsRoute extends Route {
     @service fetch;
@@ -14,6 +15,7 @@ export default class PortalNotificationsRoute extends Route {
 
     setupController(controller, model) {
         super.setupController(controller, model);
-        controller.preferences = { ...controller.preferences, ...(model.preferences ?? {}) };
+        const saved = Array.isArray(model?.preferences) ? {} : (model?.preferences ?? {});
+        controller.preferences = { ...DEFAULT_PREFERENCES, ...saved };
     }
 }

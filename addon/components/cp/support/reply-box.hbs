@@ -1,0 +1,12 @@
+{{#if @closed}}
+    <Cp::Note @tone="info" @title={{t "cp.support.closed-title"}} @text={{t "cp.support.closed-text"}}>
+        <LinkTo @route="portal.support.new" @query={{hash order_id=@orderId}} class="cp-link">{{t "cp.support.write-again"}}</LinkTo>
+    </Cp::Note>
+{{else}}
+    <form class="cp-line cp-reply" {{on "submit" @onSubmit}} data-test-cp-reply>
+        <span class="cp-input cp-grow">
+            <textarea rows="1" aria-label={{t "cp.support.your-reply"}} placeholder={{t "cp.support.write-reply"}} value={{@value}} {{on "input" @onInput}} {{on "keydown" @onKey}}></textarea>
+        </span>
+        <button type="submit" class="cp-btn is-primary cp-reply-send" aria-label={{t "cp.support.send"}} disabled={{or @busy (not @value)}}><FaIcon @icon="paper-plane" /></button>
+    </form>
+{{/if}}

@@ -1,0 +1,172 @@
+<main class="cp-main" data-test-cp-home>
+    <div class="cp-head">
+        <div class="cp-grow"><h1>{{this.greeting}}</h1></div>
+        {{#if this.canArrange}}
+            <button type="button" class="cp-btn is-small" aria-label={{t "cp.home.arrange"}} title={{t "cp.home.arrange"}} {{on "click" this.openArrange}} data-test-cp-arrange><FaIcon @icon="pen" /></button>
+        {{/if}}
+    </div>
+
+    {{#if this.loadOrders.isRunning}}
+        <div class="cp-skel-block cp-home-map-skel"></div>
+        <Cp::Skel @rows={{3}} />
+    {{else if this.isNewCustomer}}
+        <div class="cp-card">
+            <Cp::Empty @bare={{true}} @icon="truck" @title={{t "cp.home.first-title"}} @text={{t "cp.home.first-text"}}>
+                <LinkTo @route="portal.orders.new" class="cp-btn is-primary"><FaIcon @icon="plus" /><span>{{t "cp.nav.new-order"}}</span></LinkTo>
+            </Cp::Empty>
+        </div>
+        <section class="cp-card is-flush">
+            <div class="cp-card-head"><h2>{{t "cp.home.first-steps"}}</h2></div>
+            <LinkTo @route="portal.address-book" class="cp-row"><span class="cp-row-icon"><FaIcon @icon="address-book" /></span><span class="cp-grow"><b>{{t "cp.home.save-places"}}</b><small>{{t "cp.home.save-places-text"}}</small></span><FaIcon @icon="chevron-right" /></LinkTo>
+            <LinkTo @route="portal.notifications" class="cp-row"><span class="cp-row-icon"><FaIcon @icon="bell" /></span><span class="cp-grow"><b>{{t "cp.home.choose-notifications"}}</b><small>{{t "cp.home.choose-notifications-text"}}</small></span><FaIcon @icon="chevron-right" /></LinkTo>
+        </section>
+    {{else}}
+        {{#if this.ordersFailed}}
+            <Cp::Note @tone="critical" @title={{t "cp.home.orders-failed"}} @text={{t "cp.home.orders-failed-text"}}>
+                <button type="button" class="cp-link" {{on "click" this.reload}}>{{t "cp.common.try-again"}}</button>
+            </Cp::Note>
+        {{/if}}
+        <div class="cp-home">
+            {{#each this.visibleSections as |part|}}
+                <div class="cp-home-section {{part.pair}}" data-test-cp-home-section={{part.id}}>
+                    {{#if (eq part.id "live")}}
+                        {{#if this.liveOrder}}
+                            <section class="cp-card is-flush cp-home-live">
+                                <LinkTo @route="portal.orders.details" @model={{this.liveId}} class="cp-home-live-map" aria-label={{t "cp.home.follow"}}>
+                                    <Cp::Map @pins={{this.livePins}} @route={{this.liveRoute}} @driver={{this.liveDriver}} @padding={{array 40 40 40 40}} />
+                                </LinkTo>
+                                <div class="cp-stack is-tight cp-home-live-body">
+                                    <div class="cp-line">
+                                        <span class="cp-grow">{{#if this.liveIsMoving}}<span class="cp-live">{{t "cp.home.on-the-way-now"}}</span>{{else}}<Cp::OrderTag @order={{this.liveOrder}} />{{/if}}</span>
+                                        <span class="cp-muted cp-num cp-home-live-number">{{this.liveTracking}}</span>
+                                    </div>
+                                    <h2 class="cp-home-live-title">{{this.liveHeadline}}</h2>
+                                    {{#if this.liveTo}}<p class="cp-muted cp-truncate">{{t "cp.home.to-place" place=this.liveTo}}</p>{{/if}}
+                                    <div class="cp-line is-even">
+                                        <LinkTo @route="portal.orders.details" @model={{this.liveId}} class="cp-btn is-primary">{{t "cp.home.follow"}}</LinkTo>
+                                        <LinkTo @route="portal.support.new" @query={{hash order_id=this.liveId}} class="cp-btn"><FaIcon @icon="comment" /><span>{{t "cp.home.get-help"}}</span></LinkTo>
+                                    </div>
+                                </div>
+                            </section>
+                        {{else}}
+                            <div class="cp-stack">
+                                <Cp::Note @icon="calendar" @title={{t "cp.home.nothing-today"}} @text={{this.nextDeliveryText}} />
+                                <LinkTo @route="portal.orders.new" class="cp-btn is-primary is-full cp-home-quiet-new"><FaIcon @icon="plus" /><span>{{t "cp.nav.new-order"}}</span></LinkTo>
+                            </div>
+                        {{/if}}
+                    {{else if (eq part.id "needs")}}
+                        {{#if this.needs.length}}
+                            <section class="cp-card is-flush">
+                                <div class="cp-card-head"><h2>{{t "cp.home.needs-you"}}</h2></div>
+                                {{#each this.needs as |item|}}
+                                    {{#if item.model}}
+                                        <LinkTo @route={{item.route}} @model={{item.model}} class="cp-row {{item.tone}}">
+                                            <span class="cp-row-icon"><FaIcon @icon={{item.icon}} /></span>
+                                            <span class="cp-grow"><b>{{item.title}}</b><small>{{item.text}}</small></span>
+                                            {{#if item.amount}}<b class="cp-num">{{item.amount}}</b>{{else}}<FaIcon @icon="chevron-right" />{{/if}}
+                                        </LinkTo>
+                                    {{else}}
+                                        <LinkTo @route={{item.route}} class="cp-row {{item.tone}}">
+                                            <span class="cp-row-icon"><FaIcon @icon={{item.icon}} /></span>
+                                            <span class="cp-grow"><b>{{item.title}}</b><small>{{item.text}}</small></span>
+                                            <FaIcon @icon="chevron-right" />
+                                        </LinkTo>
+                                    {{/if}}
+                                {{/each}}
+                            </section>
+                        {{/if}}
+                        {{#if this.invoicesFailed}}
+                            <Cp::Note @tone="critical" @title={{t "cp.home.invoices-failed"}} @text={{t "cp.home.rest-up-to-date"}}>
+                                <button type="button" class="cp-link" {{on "click" this.reload}}>{{t "cp.common.try-again"}}</button>
+                            </Cp::Note>
+                        {{/if}}
+                    {{else if (eq part.id "recent")}}
+                        <div class="cp-stack">
+                            <div class="cp-card-head">
+                                <h2 class="cp-section-title is-large">{{t "cp.home.recent-orders"}}</h2>
+                                <LinkTo @route="portal.orders" class="cp-link">{{t "cp.home.all-orders"}}</LinkTo>
+                            </div>
+                            {{#if this.recentOrders.length}}
+                                <Cp::OrderList @orders={{this.recentOrders}} />
+                            {{else}}
+                                <p class="cp-muted">{{t "cp.home.no-recent"}}</p>
+                            {{/if}}
+                        </div>
+                    {{else if (eq part.id "counts")}}
+                        <div class="cp-stats">
+                            <LinkTo @route="portal.orders" class="cp-card"><span class="cp-muted">{{t "cp.home.count-active"}}</span><span class="cp-big">{{this.counts.active}}</span></LinkTo>
+                            <LinkTo @route="portal.orders" class="cp-card"><span class="cp-muted">{{t "cp.home.count-completed"}}</span><span class="cp-big">{{this.counts.completed}}</span></LinkTo>
+                            <LinkTo @route="portal.billing" class="cp-card"><span class="cp-muted">{{t "cp.home.count-unpaid"}}</span><span class="cp-big">{{this.counts.unpaid}}</span></LinkTo>
+                            <LinkTo @route="portal.support" class="cp-card"><span class="cp-muted">{{t "cp.home.count-tickets"}}</span><span class="cp-big">{{this.counts.tickets}}</span></LinkTo>
+                        </div>
+                    {{else if (eq part.id "invoices")}}
+                        <section class="cp-card is-flush">
+                            <div class="cp-card-head"><h2>{{t "cp.home.unpaid-invoices"}}</h2><LinkTo @route="portal.billing" class="cp-link">{{t "cp.nav.billing"}}</LinkTo></div>
+                            {{#each this.unpaidInvoices as |invoice|}}
+                                <LinkTo @route="portal.billing.details" @model={{invoice.id}} class="cp-row {{if invoice.overdue 'is-alert'}}">
+                                    <span class="cp-row-icon"><FaIcon @icon="file-invoice-dollar" /></span>
+                                    <span class="cp-grow"><b>{{invoice.number}}</b><small>{{invoice.when}}</small></span>
+                                    <b class="cp-num">{{invoice.amount}}</b>
+                                </LinkTo>
+                            {{else}}
+                                <p class="cp-muted cp-home-pad">{{t "cp.home.nothing-to-pay"}}</p>
+                            {{/each}}
+                        </section>
+                    {{else if (eq part.id "tickets")}}
+                        <section class="cp-card is-flush">
+                            <div class="cp-card-head"><h2>{{t "cp.home.open-tickets"}}</h2><LinkTo @route="portal.support" class="cp-link">{{t "cp.nav.support"}}</LinkTo></div>
+                            {{#each this.openTickets as |ticket|}}
+                                <LinkTo @route="portal.support.details" @model={{ticket.id}} class="cp-row">
+                                    <span class="cp-row-icon"><FaIcon @icon="comment" /></span>
+                                    <span class="cp-grow"><b>{{ticket.title}}</b><small>{{ticket.when}}</small></span>
+                                    <FaIcon @icon="chevron-right" />
+                                </LinkTo>
+                            {{else}}
+                                <p class="cp-muted cp-home-pad">{{t "cp.home.no-open-tickets"}}</p>
+                            {{/each}}
+                        </section>
+                    {{else if part.widget}}
+                        {{#let (resolve-component part.widget.component) as |definition|}}
+                            {{#if definition}}
+                                <section class="cp-card cp-home-widget">
+                                    <LazyEngineComponent @component={{definition}} as |resolved|>
+                                        {{component resolved widget=part.widget options=part.widget.options}}
+                                    </LazyEngineComponent>
+                                </section>
+                            {{/if}}
+                        {{/let}}
+                    {{/if}}
+                </div>
+            {{/each}}
+        </div>
+    {{/if}}
+</main>
+
+{{#if this.arranging}}
+    <Cp::Sheet @title={{t "cp.home.arrange"}} @subtitle={{t "cp.home.arrange-text"}} @onClose={{this.closeArrange}}>
+        <:default>
+        <ul class="cp-arrange" aria-label={{t "cp.home.arrange"}}>
+            {{#each this.draftSections as |section index|}}
+                <li
+                    class="cp-switch cp-arrange-row {{if (eq this.dragging section.id) 'is-dragging'}}"
+                    draggable="true"
+                    {{on "dragstart" (fn this.dragStart section.id)}}
+                    {{on "dragover" (fn this.dragOver section.id)}}
+                    {{on "dragend" this.dragEnd}}
+                    data-test-cp-arrange-row={{section.id}}
+                >
+                    <span class="cp-muted cp-arrange-grip" aria-hidden="true"><FaIcon @icon="grip-vertical" /></span>
+                    <span class="cp-grow"><b>{{section.label}}</b></span>
+                    <button type="button" class="cp-icon-btn cp-arrange-move" aria-label={{t "cp.home.move-up" name=section.label}} disabled={{eq index 0}} {{on "click" (fn this.move section.id -1)}}><FaIcon @icon="arrow-up" /></button>
+                    <button type="button" class="cp-icon-btn cp-arrange-move" aria-label={{t "cp.home.move-down" name=section.label}} {{on "click" (fn this.move section.id 1)}}><FaIcon @icon="arrow-down" /></button>
+                    <button type="button" role="switch" class="cp-toggle" aria-checked={{if section.on "true" "false"}} aria-label={{section.label}} {{on "click" (fn this.toggleSection section.id)}}><i></i></button>
+                </li>
+            {{/each}}
+        </ul>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.resetArrange}}>{{t "cp.home.put-back"}}</button>
+            <button type="button" class="cp-btn is-primary" {{on "click" this.saveArrange}} data-test-cp-arrange-done>{{t "cp.common.done"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}

@@ -1,110 +1,104 @@
-<div>
-    <LinkTo @route="portal" class="flex items-center justify-center">
-        <LogoIcon @brand={{@brand}} @size="12" class="rounded-md" />
-    </LinkTo>
-    <h2 class="mt-6 mb-3 text-3xl font-semibold leading-9 text-center text-gray-900 dark:text-gray-100">
-        {{t "auth.login.title"}}
-    </h2>
+<div class="fb-auth-head">
+    <h1 class="fb-auth-title">{{t "cp.auth.login.title"}}</h1>
 </div>
 
-{{#if (gte this.failedAttempts 3)}}
-    <div class="flex flex-col flex-grow-0 flex-shrink-0 text-sm bg-yellow-800 border border-yellow-600 px-2 py-2 rounded-md text-yellow-100 my-4 transition-all">
-        <div class="flex flex-row items-start mb-2">
-            <div class="w-8 flex-grow-0 flex-shrink-0">
-                <FaIcon @icon="triangle-exclamation" @size="xl" class="pt-1" />
-            </div>
-            <div class="flex-1">
-                <p class="flex-1 text-sm text-yellow-100">
-                    {{t "auth.login.failed-attempt.message" htmlSafe=true}}
-                </p>
-            </div>
-        </div>
-        <Button
-            @text={{t "auth.login.failed-attempt.button-text"}}
-            @type="link"
-            class="text-yellow-100"
-            @wrapperClass="px-4 py-2 bg-gray-900 bg-opacity-25 hover:opacity-50"
-            @onClick={{this.forgotPassword}}
-        />
-    </div>
+{{#if this.notice}}
+    {{#if (eq this.notice "three")}}
+        <Cp::Note @tone="warn" @title={{t "cp.auth.login.three-title"}} @text={{t "cp.auth.login.three-text"}} data-test-cp-login-notice="three">
+            <button type="button" class="cp-link" {{on "click" this.forgotPassword}}>{{t "cp.auth.send-reset-link"}}</button>
+        </Cp::Note>
+    {{else if (eq this.notice "bad")}}
+        <Cp::Note @tone="critical" @title={{t "cp.auth.login.bad-title"}} @text={{t "cp.auth.login.bad-text"}} data-test-cp-login-notice="bad" />
+    {{else if (eq this.notice "console")}}
+        <Cp::Note @tone="warn" @title={{t "cp.auth.login.console-title"}} @text={{t "cp.auth.login.console-text"}} data-test-cp-login-notice="console">
+            <button type="button" class="cp-link" {{on "click" this.transitionToConsole}}>{{t "cp.auth.login.console-link"}}</button>
+        </Cp::Note>
+    {{else if (eq this.notice "net")}}
+        <Cp::Note @tone="critical" @title={{t "cp.auth.login.net-title"}} @text={{t "cp.auth.login.net-text"}} data-test-cp-login-notice="net" />
+    {{/if}}
+{{else if this.changed}}
+    <Cp::Note @tone="ok" @title={{t "cp.auth.login.changed-title"}} @text={{t "cp.auth.login.changed-text"}} data-test-cp-login-notice="changed" />
+{{else if this.cameFromLink}}
+    <Cp::Note @tone="info" @title={{t "cp.auth.login.link-title"}} @text={{t "cp.auth.login.link-text"}} data-test-cp-login-notice="link" />
 {{/if}}
 
-<form class="mt-8" {{on "submit" this.login}}>
-    <input type="hidden" name="remember" value="true" />
-    <div class="rounded-md shadow-sm">
-        <div>
+<form aria-label={{t "cp.auth.login.title"}} {{on "submit" this.login}} data-test-cp-login>
+    <label class="fb-auth-field">
+        {{t "cp.auth.email"}}
+        <span class="fb-auth-input {{if (eq this.notice 'bad') 'is-invalid'}}">
             <Input
                 @value={{this.identity}}
-                aria-label={{t "auth.login.form.email-label"}}
                 name="email"
                 @type="email"
                 autocomplete="username"
                 required
-                class="relative block w-full px-3 py-2 text-gray-900 placeholder-gray-500 border border-gray-300 rounded-none appearance-none rounded-t-md focus:outline-none focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5 dark:text-white dark:bg-gray-700 dark:border-gray-900"
-                placeholder={{t "auth.login.form.email-label"}}
+                placeholder={{t "cp.auth.email-placeholder"}}
                 disabled={{this.isLoading}}
+                data-test-cp-login-email
             />
-        </div>
-        <div class="-mt-px">
+        </span>
+    </label>
+
+    <div class="fb-auth-field">
+        <label for="cp-login-password">{{t "cp.auth.password"}}</label>
+        <span class="fb-auth-input {{if (eq this.notice 'bad') 'is-invalid'}}">
             <Input
+                id="cp-login-password"
                 @value={{this.password}}
-                aria-label={{t "auth.login.form.password-label"}}
                 name="password"
-                @type="password"
+                @type={{if this.showPassword "text" "password"}}
                 autocomplete="current-password"
                 required
-                class="relative block w-full px-3 py-2 text-gray-900 placeholder-gray-500 border border-gray-300 rounded-none appearance-none rounded-b-md focus:outline-none focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5 dark:text-white dark:bg-gray-700 dark:border-gray-900"
-                placeholder={{t "auth.login.form.password-label"}}
                 disabled={{this.isLoading}}
+                data-test-cp-login-password
             />
-        </div>
+            <button
+                type="button"
+                class="fb-auth-input-action"
+                aria-pressed={{if this.showPassword "true" "false"}}
+                aria-label={{if this.showPassword (t "cp.auth.hide-password") (t "cp.auth.show-password")}}
+                {{on "click" this.toggleShowPassword}}
+            >{{if this.showPassword (t "cp.auth.hide") (t "cp.auth.show")}}</button>
+        </span>
     </div>
 
-    <div class="flex items-center justify-between mt-6">
-        <div class="flex items-center">
-            <Input id="rememberMe" @type="checkbox" @checked={{this.rememberMe}} disabled={{this.isLoading}} class="w-4 h-4 transition duration-150 ease-in-out form-checkbox text-sky-500" />
-            <label for="rememberMe" class="block ml-2 text-sm leading-5 text-gray-900 dark:text-gray-100">
-                {{t "auth.login.form.remember-me-label"}}
-            </label>
-        </div>
-
-        <div class="text-sm leading-5">
-            <a
-                href="javascript:;"
-                {{on "click" this.forgotPassword}}
-                disabled={{this.isLoading}}
-                class="font-medium transition duration-150 ease-in-out text-sky-600 hover:text-sky-500 focus:outline-none focus:underline"
-            >
-                {{t "auth.login.form.forgot-password-label"}}
-            </a>
-        </div>
+    <div class="cp-auth-line">
+        <label class="fb-auth-check">
+            <Input @type="checkbox" @checked={{this.rememberMe}} class="form-checkbox fleetbase-checkbox" disabled={{this.isLoading}} />
+            {{t "cp.auth.login.stay-signed-in"}}
+        </label>
+        <button type="button" class="fb-auth-link" disabled={{this.isLoading}} {{on "click" this.forgotPassword}} data-test-cp-login-forgot>{{t "cp.auth.login.forgot"}}</button>
     </div>
 
-    <div class="mt-6 space-y-4">
-        <Button
-            @buttonType="submit"
-            @type="primary"
-            @text={{t "auth.login.form.sign-in-button"}}
-            @icon="lock"
-            @wrapperClass="btn-block"
-            @isLoading={{this.isLoading}}
-            @onClick={{this.login}}
-        />
-        <RegistryYield @type="menu" @registry="customer-portal:auth:login" as |menuItem|>
-            <Button
-                @text={{menuItem.title}}
-                @type={{menuItem.type}}
-                @wrapperClass={{menuItem.wrapperClass}}
-                @disabled={{this.isLoading}}
-                @onClick={{menuItem.onClick}}
-                @permission={{menuItem.permission}}
-            />
-        </RegistryYield>
-    </div>
+    <button type="submit" class="fb-auth-submit" disabled={{this.isLoading}} data-test-cp-login-submit>
+        {{#if this.isLoading}}
+            <Spinner />
+            {{t "cp.auth.login.signing-in"}}
+        {{else}}
+            {{t "cp.auth.login.sign-in"}}
+        {{/if}}
+    </button>
 </form>
 
-<div class="absolute left-0 top-0">
-    <div class="p-4">
-        <Button @text={{t "auth.login.back-to-console"}} @icon="arrow-left" @onClick={{this.transitionToConsole}} @size="xs" />
-    </div>
+<div class="fb-auth-providers is-extras">
+    <button type="button" class="cp-auth-track" disabled={{this.isLoading}} {{on "click" this.trackOrder}} data-test-cp-login-track>
+        <FaIcon @icon="magnifying-glass" />
+        <span>{{t "cp.auth.login.track"}}</span>
+    </button>
+    {{! Extensions' own ways in. }}
+    <RegistryYield @type="menu" @registry="customer-portal:auth:login" as |menuItem|>
+        <Button
+            @text={{menuItem.title}}
+            @icon={{menuItem.icon}}
+            @type={{menuItem.type}}
+            @wrapperClass={{menuItem.wrapperClass}}
+            @disabled={{this.isLoading}}
+            @onClick={{menuItem.onClick}}
+            @permission={{menuItem.permission}}
+        />
+    </RegistryYield>
+</div>
+
+<div class="fb-auth-links">
+    <button type="button" class="fb-auth-link" {{on "click" this.transitionToConsole}} data-test-cp-login-console>{{t "cp.auth.login.staff"}}</button>
 </div>

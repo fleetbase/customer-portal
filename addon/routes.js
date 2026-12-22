@@ -24,6 +24,7 @@ export default buildRoutes(function () {
             this.route('new');
             this.route('details', { path: '/:id' });
         });
+        this.route('more');
         this.route('documents');
         this.route('address-book');
         this.route('notifications');

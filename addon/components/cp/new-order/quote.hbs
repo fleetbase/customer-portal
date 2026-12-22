@@ -1,0 +1,57 @@
+<div class="cp-stack" data-test-cp-new-order-quote>
+    {{#if @wizard.payError}}
+        <Cp::Note @tone="critical" @title={{t "cp.new-order.pay.declined-title"}} @text={{t "cp.new-order.pay.declined-text"}} data-test-cp-new-order-declined />
+    {{/if}}
+
+    {{#if @wizard.isLoadingQuotes}}
+        <Cp::Skel @rows={{3}} />
+    {{else if @wizard.quoteError}}
+        <Cp::Note @tone="critical" @title={{t "cp.new-order.quote.failed-title"}} @text={{t "cp.new-order.quote.failed-text"}} data-test-cp-new-order-quote-failed>
+            <button type="button" class="cp-link" {{on "click" @wizard.retryQuotes}}>{{t "cp.common.try-again"}}</button>
+        </Cp::Note>
+    {{else if @wizard.quoteOptions.length}}
+        <div class="cp-stack is-tight" role="radiogroup" aria-label={{t "cp.new-order.step.quote"}}>
+            {{#each @wizard.quoteOptions as |option|}}
+                <button type="button" role="radio" class="cp-option" aria-checked={{if option.selected "true" "false"}} {{on "click" (fn @wizard.pickQuote option.model)}} data-test-cp-new-order-quote-option>
+                    <span class="cp-radio"></span>
+                    <span class="cp-grow"><b>{{option.name}}</b>{{#if option.requestId}}<small>{{option.requestId}}</small>{{/if}}</span>
+                    {{#if option.amount}}<strong class="cp-num">{{format-currency option.amount option.currency}}</strong>{{/if}}
+                </button>
+            {{/each}}
+        </div>
+        {{#if @wizard.selectedQuote.items.length}}
+            <div class="cp-card">
+                <h2>{{t "cp.new-order.quote.breakdown"}}</h2>
+                <dl class="cp-kv">
+                    {{#each @wizard.selectedQuote.items as |item|}}
+                        <div><dt>{{item.details}}</dt><dd class="cp-num">{{format-currency item.amount item.currency}}</dd></div>
+                    {{/each}}
+                    <div class="is-total"><dt>{{t "cp.new-order.quote.total"}}</dt><dd class="cp-num">{{format-currency @wizard.selectedQuote.amount @wizard.selectedQuote.currency}}</dd></div>
+                </dl>
+            </div>
+        {{/if}}
+    {{else}}
+        <Cp::Note @tone="warn" @title={{t "cp.new-order.quote.none-title"}} @text={{t "cp.new-order.quote.none-text"}} data-test-cp-new-order-no-quote>
+            <button type="button" class="cp-link" {{on "click" (fn @wizard.goTo "where")}}>{{t "cp.new-order.quote.change-address"}}</button>
+        </Cp::Note>
+    {{/if}}
+
+    {{#unless @wizard.isLoadingQuotes}}
+        <div class="cp-card" data-test-cp-new-order-summary>
+            <div class="cp-card-head">
+                <h2>{{t "cp.new-order.summary.title"}}</h2>
+                <button type="button" class="cp-link" {{on "click" (fn @wizard.goTo "where")}}>{{t "cp.new-order.summary.change"}}</button>
+            </div>
+            <dl class="cp-kv">
+                {{#if @wizard.summary.type}}<div><dt>{{t "cp.new-order.summary.type"}}</dt><dd>{{@wizard.summary.type}}</dd></div>{{/if}}
+                <div><dt>{{t "cp.new-order.summary.collect"}}</dt><dd>{{or @wizard.summary.collect "-"}}</dd></div>
+                <div><dt>{{t "cp.new-order.summary.deliver"}}</dt><dd>{{or @wizard.summary.deliver "-"}}</dd></div>
+                {{#if (gt @wizard.summary.stops 2)}}<div><dt>{{t "cp.new-order.summary.stops"}}</dt><dd>{{@wizard.summary.stops}}</dd></div>{{/if}}
+                <div><dt>{{t "cp.new-order.summary.when"}}</dt><dd>{{@wizard.summary.when}}</dd></div>
+                <div><dt>{{t "cp.new-order.summary.items-label"}}</dt><dd>{{@wizard.summary.items}}</dd></div>
+                <div><dt>{{t "cp.new-order.summary.proof"}}</dt><dd>{{@wizard.summary.proof}}</dd></div>
+                <div><dt>{{t "cp.new-order.summary.files"}}</dt><dd>{{@wizard.summary.files}}</dd></div>
+            </dl>
+        </div>
+    {{/unless}}
+</div>

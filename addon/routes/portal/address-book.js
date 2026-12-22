@@ -11,4 +11,15 @@ export default class PortalAddressBookRoute extends Route {
             return { places: [], contacts: [] };
         }
     }
+
+    resetController(controller, isExiting) {
+        if (isExiting) {
+            controller.setProperties({ query: '', editing: null, deleting: null, placesOverride: null });
+        }
+    }
+
+    setupController(controller, model) {
+        super.setupController(controller, model);
+        controller.placesOverride = null;
+    }
 }

@@ -589,3 +589,978 @@ portal:
     save-button: "Save Settings"
     saved-success: "Customer portal settings saved."
     stripe-required-warning: "Stripe must be configured before customer portal payments can be enabled."
+cp:
+  brand:
+    fallback: Your courier
+  common:
+    close: Close
+    loading: Loading
+    try-again: Try again
+    cancel: Cancel
+    save: Save
+    saved: Saved
+    done: Done
+    back: Back
+    next: Next
+    delete: Delete
+    keep: Keep it
+    remove: Remove
+    edit: Edit
+    add: Add
+    optional: Optional
+    search: Search
+    clear: Clear
+    copy: Copy
+    copied: Copied
+    download: Download
+    open: Open
+    more: More
+    show-more: Show {count} more
+    count-of: '{shown} of {total}'
+    all: All
+  time:
+    today-at: Today, {time}
+    tomorrow-at: Tomorrow, {time}
+  nav:
+    main: Main
+    home: Home
+    orders: Orders
+    billing: Billing
+    support: Support
+    documents: Documents
+    address-book: Address book
+    notifications: Notifications
+    account: Account
+    members: Members
+    more: More
+    new: New
+    new-order: New order
+  menu:
+    account-menu: Account menu
+    language: Language
+    search-languages: Search languages
+    dark-mode: Dark mode
+    sign-out: Sign out
+  map:
+    label: Map of the route
+  order:
+    no-address: No address
+    stage:
+      scheduled: Scheduled
+      dispatched: Dispatched
+      moving: On the way
+      done: Delivered
+      failed: Not delivered
+      cancelled: Cancelled
+    headline:
+      arriving: Arriving {from} to {to}
+      on-the-way: On the way
+      delivered: Delivered {when}
+      failed: Not delivered
+      cancelled: Cancelled {when}
+      dispatched: A driver has your order
+      scheduled: Scheduled for {when}
+      created: Waiting for the courier
+    col:
+      order: Order
+      status: Status
+      from: From
+      to: To
+      scheduled: Scheduled
+      type: Type
+  home:
+    arrange: Arrange this page
+    arrange-text: Drag to reorder. Only you see this order.
+    put-back: Put back as it was
+    move-up: Move {name} up
+    move-down: Move {name} down
+    good-morning: Good morning, {name}
+    good-afternoon: Good afternoon, {name}
+    good-evening: Good evening, {name}
+    welcome: Welcome, {name}
+    first-title: Send your first delivery
+    first-text: Say where it goes and when. You see the Service Quote before you confirm.
+    first-steps: Worth doing first
+    save-places: Save the places you use
+    save-places-text: Then you never type them again
+    choose-notifications: Choose what we tell you
+    choose-notifications-text: By email or text
+    on-the-way-now: On the way now
+    to-place: To {place}.
+    follow: Follow
+    get-help: Get help
+    nothing-today: Nothing on the way today
+    next-delivery: Your next delivery is {when}.
+    nothing-booked: Nothing is booked yet.
+    needs-you: Needs you
+    invoice-overdue: Invoice overdue by {days, plural, one {# day} other {# days}}
+    invoice-due: Invoice to pay
+    overdue-by: Overdue by {days, plural, one {# day} other {# days}}
+    due-on: Due {day}
+    to-pay: To pay
+    support-waiting: Support is waiting for you
+    recent-orders: Recent orders
+    all-orders: All orders
+    no-recent: No other orders yet.
+    count-active: Active orders
+    count-completed: Completed
+    count-unpaid: Unpaid invoices
+    count-tickets: Open tickets
+    unpaid-invoices: Unpaid invoices
+    nothing-to-pay: Nothing to pay.
+    open-tickets: Open tickets
+    no-open-tickets: No open tickets.
+    updated: Updated {when}
+    orders-failed: We could not load your orders
+    orders-failed-text: Nothing is lost. Try again in a moment.
+    invoices-failed: We could not load your invoices
+    rest-up-to-date: Everything else on this page is up to date.
+    section:
+      live: On the way now
+      needs: Needs you
+      recent: Recent orders
+      counts: Active and completed counts
+      invoices: Unpaid invoices
+      tickets: Open tickets
+    order-unfinished: Order not finished
+  auth:
+    label: Sign in
+    email: Email
+    email-placeholder: you@company.com
+    phone: Phone
+    password: Password
+    show: Show
+    hide: Hide
+    show-password: Show password
+    hide-password: Hide password
+    continue: Continue
+    send-again: Send again
+    send-reset-link: Send me a reset link
+    back-to-sign-in: Back to sign in
+    login:
+      title: Sign in
+      stay-signed-in: Stay signed in
+      forgot: Forgot password?
+      sign-in: Sign in
+      signing-in: Signing in…
+      track: Track an order without signing in
+      staff: Courier staff? Sign in to the console
+      bad-title: That email and password do not match
+      bad-text: Check both and try again.
+      three-title: Still not working?
+      three-text: Three tries did not match. A new password takes about a minute.
+      console-title: This account signs in somewhere else
+      console-text: It belongs to the courier’s own team, not to a customer.
+      console-link: Go to the team sign-in
+      net-title: We could not reach the server
+      net-text: Check your connection and try again.
+      link-title: Sign in to see this page
+      link-text: You will go straight to it.
+      changed-title: Password changed
+      changed-text: Sign in with the new one.
+    code:
+      label: 6-digit code
+      wrong: That code is not right. Try again.
+      expired: That code has expired. Send a new one.
+      expires-in: The code works for
+      expired-short: This code has expired.
+      send-new: Send a new code
+      resent-title: New code sent
+      resent-text: The old one no longer works.
+    two-fa:
+      email-title: Check your email
+      sms-title: Check your messages
+      app-title: Enter your code
+      sent-to: We sent a code to {to}.
+      app-text: Open your authenticator app and type the code for this account.
+      another-way: Another way
+      another-way-title: Get the code another way
+      app: Authenticator app
+      app-hint: Works without a signal
+      send-instead: Send me a code
+      send-hint: By email or text message
+      cancel: Cancel and sign in as someone else
+    verify:
+      email-title: Confirm your email
+      phone-title: Confirm your phone
+      sent-to: We sent a code to {to}.
+      texted-to: We texted a code to {to}.
+      sent: We sent you a code.
+      confirm: Confirm
+      no-code: I did not get a code
+      help-title: No code yet?
+      help-text: Look in spam first. If it is not there, send another.
+      send-email: Send another email
+      send-sms: Text it instead
+      again-title: Sent again
+      again-text: It can take a minute to arrive.
+      waiting-title: Still waiting for the code?
+      waiting-text: We can send it again, or by text.
+      dead-title: This link has run out
+      dead-text: Sign in again and we will send you a fresh code.
+      done: Email confirmed
+      no-email: Enter your email first.
+      no-phone: Enter your phone number first.
+    forgot:
+      title: Forgot your password?
+      lede: Enter your email and we will send you a link.
+      send: Send link
+      sent-title: Check your email
+      sent-text: If {email} has an account, a link is on its way.
+      link-lasts: The link works once, for a short time.
+      another-email: Use another email
+      failed: We could not send the link. Try again.
+      moved-title: You need a new password
+      moved-text: Your courier reset the passwords. We can email you a link.
+      dead-title: That link has run out
+      dead-text: Links work once, for a short time. Ask for a new one.
+    reset:
+      title: Choose a new password
+      code: Code from the email
+      new-password: New password
+      save: Save and sign in
+      wrong-code: That code is not right. Check the email again.
+      failed: We could not save the password. Try again.
+      dead-title: This link has run out
+      dead-text: Links work once, for a short time. Ask for a new one.
+      new-link: Send a new link
+    rules:
+      label: Password rules
+      length: 8 characters or more
+      case: Capital and small letters
+      number: A number
+      symbol: A symbol
+  orders:
+    title: Orders
+    which: Which orders
+    search-label: Search orders
+    search-placeholder: Number, place or item
+    filter: Filter
+    show-map: Show on the map
+    show-list: Show as a list
+    show:
+      active-count: Active {count}
+      done: Delivered
+      all: All
+    error-title: We could not load your orders
+    error-text: Nothing is lost. Try again in a moment.
+    off-title: Ordering here is turned off
+    off-text: Call {brand} to book. You can still follow every order.
+    none-title: No orders yet
+    none-text: Say where it goes and when. You see the Service Quote before you confirm.
+    none-off-text: Call {brand} to book a delivery.
+    no-match: No order matches “{query}”
+    no-match-text: Check the number, or search by place or item.
+    clear-search: Clear search
+    no-filter-match: No order matches these filters
+    no-filter-match-text: Change or clear the filters to see more.
+    clear-filters: Clear filters
+    none-in:
+      active: No orders on the way
+      done: No delivered orders yet
+      all: No orders
+    none-in-view-text: Orders show here once they reach this stage.
+    see-all: See all orders
+    filter-title: Filter orders
+    f:
+      status: Status
+      any-status: Any status
+      type: Order type
+      any-type: Any type
+      from: From
+      to: To
+      place: Place
+      any-place: Any place
+      sort: Sort by
+      newest: Newest first
+      soonest: Soonest first
+      latest: Latest first
+      loaded-only: Filters look through the {count} orders shown.
+      show-n: '{count, plural, =0 {No orders} one {Show 1 order} other {Show # orders}}'
+    d:
+      order: Order
+      missing-title: We cannot find this order
+      missing-text: It may belong to another account, or the link is wrong.
+      see-orders: See your orders
+      back: Back to orders
+      centre: Centre the map
+      live: Live
+      progress: Progress
+      now-arriving: Now arriving {time}
+      late-by: '{minutes, plural, one {# minute} other {# minutes}} later than planned'
+      late-by-hours: '{hours, plural, one {# hour} other {# hours}} later than planned'
+      late-by-days: '{days, plural, one {# day} other {# days}} later than planned'
+      one-stop-before: One stop before yours
+      stops-before: '{count} stops before yours'
+      yours-next: Yours is the next stop
+      dispatched-sub: Live times start when the route starts
+      done-sub-by: '{day}, received by {name}'
+      failed-sub: Not delivered, {time}
+      cancelled-sub: '{day}'
+      scheduled-sub: Waiting for the courier to accept it
+      step:
+        booked: Booked
+        picked-up: Picked up
+        on-the-way: On the way
+        delivered: Delivered
+        not-delivered: Not delivered
+      late-title: Running late
+      late-text: We keep this time up to date.
+      failed-title: What happens next
+      failed-text: The courier will call to agree a new time. You can also pick one yourself.
+      choose-new-time: Choose a new time
+      cancelled-title: This order was cancelled
+      cancelled-text: It will not be delivered.
+      tracking-number: Tracking number
+      copy-tracking: Copy tracking number
+      show-label: Show label and QR code
+      order-again: Order again
+      get-help: Get help
+      share: Share
+      proof: Proof of delivery
+      proof-kind:
+        photo: Photo
+        signature: Signature
+        scan: Scan
+      not-needed: Not needed
+      live-tracking: Live tracking
+      next-stop: Next stop
+      left-to-drive: Left to drive
+      confidence-label: Confidence
+      confidence:
+        high: High
+        medium: Medium
+        low: Low
+      updated: Updated
+      route: Route
+      show-fewer: Show fewer
+      show-all-stops: Show all {count} stops
+      role:
+        pickup: Pick-up
+        waypoint: Stop
+        dropoff: Drop-off
+        return: Return
+      stop-done: Done
+      stop-next: Next stop
+      activity: Activity
+      no-activity: Nothing has happened yet.
+      items: Items
+      no-items: No items on this order.
+      unnamed-item: Unnamed item
+      documents: Documents
+      no-documents: Labels, packing slips and photos show here.
+      file: File
+      download-name: Download {name}
+      delete-name: Delete {name}
+      add-documents: Add documents
+      drop-now: Drop to add them
+      drop-here: Drop files here
+      photo-or-file: Photo or file
+      kinds: PDF, Office, images, video or zip
+      choose-files: Choose files
+      uploading: Uploading, {percent}%
+      kind-not-taken: This kind of file is not supported
+      file-added: File added
+      file-not-added: The file could not be added to this order.
+      file-not-found: We cannot find this file.
+      file-not-ready: This file cannot be downloaded yet.
+      file-deleted: File deleted
+      delete-title: Delete “{name}”?
+      delete-text: It is removed from this order for everyone.
+      service-quote: Service Quote
+      subtotal: Subtotal
+      tax: Tax
+      total: Total
+      details: Details
+      order-id: Order ID
+      copy-order-id: Copy order ID
+      type: Type
+      scheduled: Scheduled
+      created: Created
+      dispatched: Dispatched
+      notes: Notes
+      no-notes: No notes.
+      order-n: Order {tracking}
+      label-qr: Label and QR code
+      reschedule: Reschedule
+      report-problem: Report a problem
+      cancel-order: Cancel order
+      label: Label
+      label-sub: Show this to the driver, or print it for the parcel.
+      qr-alt: QR code for {tracking}
+      print: Print
+      download-pdf: Download PDF
+      share-title: Share tracking
+      share-help: Anyone with the link can follow this delivery. They cannot see your costs or documents.
+      link: Link
+      copy-link: Copy link
+      share-more: More ways
+      by-email: Send by email
+      by-text: Send by text
+      share-text: 'Follow delivery {tracking}: {url}'
+      new-time-title: Choose a new time
+      day: Day
+      time: Time
+      quote-stays: The Service Quote stays {total}
+      keep-time: Keep the old time
+      choose-time: Choose a day and a time.
+      moved-to: Moved to {when}
+      cancel-title: Cancel this order?
+      cancel-text: The driver is told straight away. You cannot undo this, but you can order again.
+      why: Why?
+      why-placeholder: For example, the customer is away
+      keep-order: Keep the order
+      cancelled-toast: Order cancelled
+  new-order:
+    close: Close
+    save-for-later: Save for later
+    saved-for-later: Saved. Carry on from New order whenever you like.
+    step-of: Step {n} of {total}
+    progress: Progress
+    map: Map of the stops
+    step:
+      where: Where
+      what: What
+      when: When
+      quote: Service Quote
+    title:
+      where: Where is it going?
+      what: What are we carrying?
+      when: When, and how?
+      quote: Choose a Service Quote
+    where:
+      type: Order type
+      choose-type: Choose a type
+      pickup: Collect from
+      dropoff: Deliver to
+      return: Return to
+      stop-n: Stop {n}
+      search-or-pick: Search or pick a saved place
+      add-return: Return stop
+      remove-return: Remove return stop
+      more-stops: More stops
+      add-stop: Add a stop
+      two-stops: Back to two stops
+      no-place: No place yet
+      pickup-kind: Pick-up
+      dropoff-kind: Drop-off
+      stop-kind: What happens here
+      move-up: Move up
+      edit-stop: Edit stop
+      remove-stop: Remove stop
+      missing-title: Two things are missing
+      missing-text: Pick where we collect and where we deliver.
+      search-placeholder: Place, street or postcode
+      no-match: Nothing matches “{query}”. Add it as a new address.
+      no-saved: No saved places yet. Search, or add a new address.
+      new-address: New address
+      edit-address: Edit this address
+      pick-on-map: Pick on the map
+    address:
+      new-title: New address
+      edit-title: Edit address
+      name: Name
+      name-placeholder: Warehouse, office, home
+      street: Street address
+      street-placeholder: Start typing the address
+      street-help: Pick a match and we fill in the rest
+      street-needed: Fill in the street address
+      searching: Searching…
+      unit: Unit or floor
+      building: Building
+      neighbourhood: Neighbourhood
+      access-code: Access code
+      postcode: Postcode
+      city: City
+      state: State
+      country: Country
+      pin: Pin
+      pin-help: Drag the pin if it is off.
+      phone: Phone at this address
+      save: Save address
+      save-changes: Save changes
+      saved: Address saved
+      updated: Address updated
+    what:
+      empty-title: No items yet
+      empty-text: Add them if the driver needs sizes, weights or a list to check.
+      add-item: Add an item
+      add-another: Add another
+      edit-item: Edit item
+      remove-item: Remove item
+      item-n: Item {n}
+    item:
+      new-title: Item
+      edit-title: Edit item
+      name: Name
+      name-placeholder: Package, pallet, envelope
+      type: Type
+      choose-type: Choose a type
+      description: Description
+      description-placeholder: For example, keep upright
+      weight: Weight
+      weight-unit: Weight unit
+      size: Size
+      size-unit: Size unit
+      length: Length
+      width: Width
+      height: Height
+      save: Save item
+    docs:
+      title: Documents
+      text: Labels, packing slips, photos.
+      add: Add files
+      or-drop: or drop them here
+      drop: Drop the files to add them
+      added: Added
+      uploading: Uploading, {percent}%
+      unsupported: This kind of file is not supported
+    when:
+      label: When
+      asap: As soon as possible
+      later: Choose a time
+      day: Day
+      time: Time
+      pod:
+        scan: Scan
+        signature: Signature
+        photo: Photo
+      pod-help: The driver collects it at the door
+      pod-kind: Kind of proof
+      extra: Extra details
+      fill-in: Fill this in to go on
+      missing-title: Some details are missing
+      missing-text: 'Fill in: {fields}.'
+      notes: Notes for the team
+      notes-placeholder: Anything the team should know
+      see-quotes: See Service Quotes
+    quote:
+      finding: Finding Service Quotes…
+      breakdown: What is in it
+      total: Total
+      none-title: No Service Quotes for this trip
+      none-text: You can still send the order. The courier will confirm the cost with you.
+      change-address: Change the address
+      failed-title: We could not get Service Quotes
+      failed-text: Your order is safe. Try again.
+      send: Send order
+      send-without: Send order without a quote
+      pay-and-order: Pay {amount} and order
+      sending: Sending…
+      not-ready: Something is missing. Go back and check the earlier steps.
+    summary:
+      title: Your order
+      change: Change
+      type: Type
+      collect: Collect
+      deliver: Deliver
+      stops: Stops
+      when: When
+      items-label: Items
+      items: '{count, plural, one {# item} other {# items}}, {weight}'
+      no-items: No items listed
+      proof: Proof
+      no-proof: None
+      files: Files
+    pay:
+      title: Pay {amount}
+      subtitle: '{type}, {from} to {to}'
+      note: The card form is Stripe’s own. We never see the card number.
+      failed: The card form could not open. Try again.
+      declined-title: The payment did not go through
+      declined-text: Try another card. The order has not been sent.
+    finishing:
+      title: Finishing your order
+      text: Keep this page open. It takes a few seconds.
+    done:
+      title: Order sent
+      text: We will tell you when a driver has it.
+      follow: Follow this order
+      another: Send another
+    resume:
+      title: Carry on where you stopped?
+      saved: Saved {when}
+      start-again: Start again
+      carry-on: Carry on
+      repeat: Or repeat an earlier one
+      from-to: '{from} to {to}'
+      items: '{count, plural, one {# item} other {# items}}'
+    false:
+      title: Ordering here is turned off
+      text: Call {courier} to book a delivery. You can still follow every order.
+      orders: See your orders
+  billing:
+    title: Billing
+    which: Which invoices
+    to-pay: To pay
+    overdue-part: '{amount} is overdue'
+    pay: Pay
+    receipt: Receipt
+    open-order: Open order
+    download-failed: We could not download that file. Try again.
+    load-failed: We could not load your invoices
+    load-failed-text: Try again in a moment.
+    empty-title: No invoices yet
+    empty-text: Invoices and receipts show here once the courier sends one.
+    unavailable-title: Billing is not set up
+    unavailable-text: Your courier does not send invoices here yet.
+    nothing-to-pay: Nothing to pay
+    nothing-to-pay-text: Every invoice is paid.
+    none-here: No invoices here
+    tab:
+      pay: To pay {count}
+      paid: Paid
+    col:
+      invoice: Invoice
+      order: Order
+      due: Due
+      status: Status
+      to-pay: To pay
+      action: Action
+    state:
+      due: Due
+      overdue: Overdue
+      paid: Paid
+      refunded: Refunded
+      void: Cancelled
+      draft: Draft
+    line:
+      due: Due {date}
+      overdue: '{days, plural, one {Overdue by # day} other {Overdue by # days}}'
+      paid: Paid {date}
+      void: Cancelled by the courier
+    invoice:
+      not-found: We cannot find this invoice
+      not-found-text: It may belong to another account, or the link is wrong.
+      see-invoices: See your invoices
+      head-due: '{number}, due {date}'
+      head-overdue: '{days, plural, one {{number}, # day overdue} other {{number}, # days overdue}}'
+      nothing-to-pay: Nothing to pay
+      pay-now: Pay now
+      pdf: PDF
+      credit-note: Credit note
+      payment-failed: The payment did not go through
+      payment-failed-text: You were not charged. Try again or use another way.
+      payment-cancelled: The payment was cancelled. You were not charged.
+      payment-received: Payment received
+      payment-received-text: Thank you. We emailed the receipt.
+      pending-title: Finish paying in your payment app
+      pending: Then come back and open this invoice again.
+      wallet-ready: Open your wallet to finish paying.
+      wallet-qr: Payment code
+      open-wallet: Open your wallet
+      cancelled-by: Cancelled by {company}
+      cancelled-text: You do not need to pay this invoice.
+      credit-taken: '{amount} was taken off'
+      credit-text: See the credit note for why.
+      no-online: Pay by bank transfer
+      no-online-text: '{company} does not take payment online. The details are on the invoice.'
+      how: How would you like to pay?
+      card: Card
+      card-help: Paid straight away
+      other-way: Another way
+      other-help: Recorded when you confirm
+      reference: Reference
+      your-reference: Your transfer reference
+      working: Working…
+      continue-card: Continue to card payment
+      i-have-paid: I have paid
+      paper: The invoice
+      invoice: Invoice
+      billed-to: Billed to
+      date: Date
+      due: Due
+      order: Order
+      description: Description
+      qty: Qty
+      unit: Unit
+      amount: Amount
+      no-lines: No lines on this invoice.
+      subtotal: Subtotal
+      tax: Tax
+      total: Total
+      credit-line: Credit note {number}
+      paid: Paid
+      balance: Balance
+      thanks: Thank you. Please quote the invoice number when you pay.
+  support:
+    title: Support
+    new-ticket: New ticket
+    load-failed: We could not load your tickets
+    load-failed-text: Try again in a moment.
+    empty-title: No tickets yet
+    empty-text: Ask about an order, an invoice, a document or your account.
+    sent: Ticket sent. We usually answer the same day.
+    not-found: We cannot find this ticket
+    not-found-text: It may belong to another account, or it was removed.
+    see-tickets: See your tickets
+    conversation: Conversation
+    about-ticket: About this ticket
+    created: Created
+    attachment: Attachment
+    you-at: You, {time}
+    your-reply: Your reply
+    write-reply: Write a reply
+    send: Send
+    edit-reply: Edit your reply
+    delete-title: Delete your reply?
+    delete-text: It disappears for everyone.
+    reply-deleted: Reply deleted
+    closed-title: This ticket is closed
+    closed-text: Write again if it is not solved.
+    write-again: Write a new ticket
+    col:
+      ticket: Ticket
+      number: Number
+      priority: Priority
+      status: Status
+      updated: Updated
+    state:
+      open: Open
+      working: In progress
+      waiting: Waiting for you
+      closed: Closed
+    priority:
+      low: Low
+      medium: Medium
+      high: High
+      critical: Urgent
+    category:
+      customer_complaint: Complaint
+      service_quality: Service quality
+      billing_discrepancies: Billing
+      customer_communication: Communication
+      order_errors: Order error
+    form:
+      subject: Subject
+      subject-placeholder: What do you need help with?
+      subject-error: Say in a few words what this is about
+      order: Order
+      no-order: No order
+      from-order: From order {order}
+      about: About
+      choose-one: Choose one
+      about-help: Complaint, quality, billing, communication or order error
+      priority: Priority
+      details: Details
+      details-placeholder: What happened?
+      details-error: Tell us what happened
+      tags: Tags
+      tag-placeholder: Add a tag
+      remove-tag: Remove {tag}
+      send: Send
+      sending: Sending…
+  documents:
+    title: Documents
+    search: Search documents
+    filter: Show one type
+    show: Show
+    all-types: All types
+    untitled: Untitled file
+    load-failed: We could not load your documents
+    load-failed-text: Try again in a moment.
+    empty-title: No documents yet
+    empty-text: Labels, proof of delivery, photos and order files show here.
+    no-match: No document matches
+    no-match-text: Check the name, or show every type.
+    clear-search: Clear search
+    not-ready: Not ready yet
+    not-ready-short: Not ready
+    not-ready-text: This file is not ready to download yet.
+    download-name: Download {name}
+    open-order: Open order
+    col:
+      document: Document
+      type: Type
+      order: Order
+      created: Created
+      actions: Actions
+    group:
+      label: Label
+      proof: Proof of delivery
+      photo: Photo
+      invoice: Invoice
+      receipt: Receipt
+      file: Order file
+  places:
+    title: Address book
+    search: Search places
+    add-place: Add a place
+    col-place: Place
+    col-address: Address
+    col-phone: Phone
+    col-actions: Actions
+    empty-title: No saved places yet
+    empty-text: Save the places you use and new orders take seconds.
+    no-match: No place matches “{query}”
+    no-match-text: Check the spelling, or search by street or postcode.
+    clear-search: Clear search
+    new-title: New place
+    edit-title: Edit place
+    name: Name
+    name-placeholder: Warehouse, office, home
+    street: Street address
+    street-placeholder: Start typing an address
+    street-help: Pick a match and we fill in the rest
+    street-required: Fill in the street address, or put a pin on the map
+    searching: Searching…
+    matches: Matching addresses
+    unit: Unit or floor
+    building: Building
+    neighbourhood: Neighbourhood
+    access-code: Access code
+    postcode: Postcode
+    city: City
+    state: State
+    country: Country
+    pin: Pin
+    pin-map: Map with the place's pin
+    no-pin: Pick an address to place the pin
+    pin-at: '{lat}, {lng}'
+    pin-help: The pin is set when you pick an address.
+    edit-coordinates: Type the coordinates
+    latitude: Latitude
+    longitude: Longitude
+    phone: Phone at this address
+    save: Save place
+    saving: Saving…
+    saved: Place saved
+    deleted: Place deleted
+    delete-title: Delete “{name}”?
+    delete-text: Orders you already made keep the address.
+  notifications:
+    title: Notifications
+    sent-to: Sent to {email}. Changes save by themselves.
+    saves-itself: Changes save by themselves.
+    groups:
+      orders: Orders
+      billing: Billing
+      support: Support
+      documents: Documents
+    labels:
+      order_created: Order created
+      order_dispatched: Order dispatched
+      order_delayed: Order delayed
+      driver_nearby: Driver nearby
+      order_delivered: Order delivered
+      invoice_due: Invoice due
+      invoice_paid: Invoice paid
+      ticket_updated: Ticket updated
+      document_available: Document available
+  account:
+    title: Account
+    about: About you
+    change-photo: Change photo
+    uploading: Uploading…
+    photo-saved: Photo saved
+    name: Name
+    email: Email
+    phone: Phone
+    date-of-birth: Date of birth
+    saving: Saving…
+    confirm-title: Confirm it is you
+    confirm-help: Needed because you changed your email
+    wrong-password: That is not your current password
+    type: Account type
+    company: Company account
+    personal: Personal account
+    personal-text: Only you can sign in
+    convert: Change to a company account
+    convert-text: You can then add people. Orders, invoices, documents and tickets stay where they are.
+    convert-button: Change account
+    converted: You now have a company account
+    company-name: Company name
+    billing-email: Billing email
+    password: Password
+    password-text: Change it if you think someone else knows it.
+    change-password: Change password
+    current-password: Current password
+    new-password: New password
+    again: Again
+    show: Show
+    hide: Hide
+    mismatch: The two passwords are not the same
+    rules: What a password needs
+    rule-length: 8 characters or more
+    rule-case: Capital and small letters
+    rule-number: A number
+    rule-symbol: A symbol
+    password-changed: Password changed
+  members:
+    title: Members
+    col-name: Name
+    col-email: Email
+    col-role: Role
+    col-status: Status
+    col-actions: Actions
+    manage: Manage
+    load-error: We could not load the members
+    load-error-text: Nothing is lost. Try again in a moment.
+    none-title: Nobody else here yet
+    none-text: Add the people who send orders or pay invoices for your company.
+    add-person: Add a person
+    personal-title: Members need a company account
+    personal-text: Change your account and you can add people. Your orders and invoices stay.
+    add-title: Add a person
+    name: Name
+    name-placeholder: Their name
+    email: Email
+    email-placeholder: name@company.com
+    phone: Phone
+    role: Role
+    roles:
+      member: Member
+      member-text: Orders, invoices, documents and support
+      admin: Admin
+      admin-text: The same, and can add and remove people
+    status:
+      active: Active
+      invited: Invited
+      pending: Invited
+      inactive: Inactive
+    let-sign-in: Let them sign in
+    let-sign-in-help: We email them a link to choose a password
+    added: Person added
+    added-invited: We emailed {name} a link
+    add-failed: We could not add this person
+    keep: Keep them
+    remove-title: Remove {name}?
+    remove-text: They can no longer sign in to this company. The orders they made stay.
+    removed: Person removed
+  admin:
+    title: Customer portal
+    subtitle: What your customers see and can do.
+    load-error: We could not load the portal settings
+    address: Address
+    address-label: Where customers sign in
+    address-placeholder: your-company
+    address-free: This name is free
+    address-taken: Another organization uses this name
+    address-invalid: Use small letters, numbers and dashes
+    checking: Checking the name…
+    copy-link: Copy link
+    open-portal: Open the portal
+    order-types: What customers can order
+    order-types-help: Turn everything off to stop ordering. Customers can still follow and pay.
+    no-ordering: Customers cannot order now
+    no-ordering-text: They see your contact details instead.
+    no-order-types: You have no order types yet
+    quotes: Service Quotes they can see
+    quotes-help: Turn everything off to send orders without a quote.
+    no-quotes: You have no service rates yet
+    payment: Payment
+    pay-by-card: Pay by card when ordering
+    pay-by-card-help: Uses your Stripe account
+    stripe-missing: Stripe is not set up on this server
+    stripe-missing-text: Customers cannot pay by card until it is.
+    stripe-setup: Finish your Stripe setup first
+    stripe-setup-text: Customers cannot pay by card until it is done.
+    finish-setup: Finish setup
+    stripe-ready: Stripe is connected
+    look: Look
+    look-title: Your logo and name
+    look-text: From your organization profile
+    change: Change
+    unsaved: '{count, plural, one {One change not saved} other {# changes not saved}}'
+    saved-now: Saved just now
+    saving: Saving…

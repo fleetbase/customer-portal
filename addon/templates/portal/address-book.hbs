@@ -1,57 +1,85 @@
-<Portal::ContentWrapper class="portal-page-card portal-table-page-card">
-    <div class="portal-section-header">
-        <div>
-            <div class="portal-section-eyebrow">{{t "portal.address-book.eyebrow"}}</div>
-            <h1>{{t "portal.address-book.title"}}</h1>
-            <p>{{t "portal.address-book.subtitle"}}</p>
+<main class="cp-main" data-test-cp-address-book>
+    <LinkTo @route="portal.more" class="cp-link cp-back cp-phone-only"><FaIcon @icon="chevron-left" />{{t "cp.nav.more"}}</LinkTo>
+    <div class="cp-head">
+        <div class="cp-grow"><h1>{{t "cp.places.title"}}</h1></div>
+        <button type="button" class="cp-btn is-primary" {{on "click" this.createPlace}} data-test-cp-place-add><FaIcon @icon="plus" /><span>{{t "cp.common.add"}}</span></button>
+    </div>
+
+    {{#if this.places.length}}
+        <div class="cp-input">
+            <FaIcon @icon="magnifying-glass" />
+            <input type="search" aria-label={{t "cp.places.search"}} placeholder={{t "cp.places.search"}} value={{this.query}} {{on "input" this.search}} />
+            {{#if this.query}}
+                <button type="button" class="cp-icon-btn" aria-label={{t "cp.common.clear"}} {{on "click" this.clearSearch}}><FaIcon @icon="xmark" /></button>
+            {{/if}}
         </div>
-        <Button @type="primary" @icon="plus" @text={{t "portal.address-book.new-place"}} @onClick={{this.createPlace}} @wrapperClass="portal-order-panel-action-button" />
-    </div>
 
-    <div class="portal-table-panel mt-5">
-        <table class="portal-table address-book-table w-full">
-            <thead>
-                <tr>
-                    <th class="text-left">{{t "portal.address-book.table.place"}}</th>
-                    <th class="text-left">{{t "portal.address-book.table.address"}}</th>
-                    <th class="text-left">{{t "portal.address-book.table.phone"}}</th>
-                    <th class="text-right">{{t "portal.address-book.table.actions"}}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {{#each this.places as |place|}}
+        {{#if this.filtered.length}}
+            <table class="cp-table cp-desk-only">
+                <thead>
                     <tr>
-                        <td>
-                            <div class="font-semibold">{{or place.name place.public_id}}</div>
-                            {{#if place.name}}
-                                <div class="text-xs text-gray-500 dark:text-gray-400">{{n-a place.public_id}}</div>
-                            {{/if}}
-                        </td>
-                        <td>{{place-address place showTitle=false}}</td>
-                        <td>{{n-a place.phone}}</td>
-                        <td>
-                            <div class="flex items-center justify-end space-x-2">
-                                <Button @icon="pencil" @size="xs" @onClick={{fn this.editPlace place}} @helpText={{t "portal.address-book.edit-place"}} />
-                                <Button @type="danger" @icon="trash" @size="xs" @onClick={{fn this.deletePlace place}} @helpText={{t "portal.address-book.remove-place"}} />
-                            </div>
-                        </td>
+                        <th scope="col" class="cp-col-26">{{t "cp.places.col-place"}}</th>
+                        <th scope="col" class="cp-col-38">{{t "cp.places.col-address"}}</th>
+                        <th scope="col" class="cp-col-18">{{t "cp.places.col-phone"}}</th>
+                        <th scope="col" class="cp-col-18 is-right"><span class="cp-sr-text">{{t "cp.places.col-actions"}}</span></th>
                     </tr>
-                {{else}}
-                    <tr>
-                        <td colspan="4">
-                            <div class="portal-empty-state portal-table-empty-state">
-                                <div class="portal-empty-state-icon">
-                                    <FaIcon @icon="location-dot" />
-                                </div>
-                                <div class="portal-empty-state-title">{{t "portal.address-book.empty-title"}}</div>
-                                <p>{{t "portal.address-book.empty-desc"}}</p>
-                                <Button @type="primary" @icon="plus" @text={{t "portal.address-book.new-place"}} @onClick={{this.createPlace}} @wrapperClass="portal-order-panel-action-button" />
-                            </div>
-                        </td>
-                    </tr>
+                </thead>
+                <tbody>
+                    {{#each this.filtered as |row|}}
+                        <tr>
+                            <td title={{row.name}}><b class="cp-strong">{{row.name}}</b></td>
+                            <td title={{row.address}}>{{or row.address "-"}}</td>
+                            <td>{{or row.place.phone "-"}}</td>
+                            <td class="is-right">
+                                <span class="cp-table-actions">
+                                    <button type="button" class="cp-link" {{on "click" (fn this.editPlace row.place)}}>{{t "cp.common.edit"}}</button>
+                                    <button type="button" class="cp-link is-danger" {{on "click" (fn this.askDelete row.place)}}>{{t "cp.common.delete"}}</button>
+                                </span>
+                            </td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            <div class="cp-card is-flush cp-phone-only">
+                {{#each this.filtered as |row|}}
+                    <button type="button" class="cp-row" {{on "click" (fn this.editPlace row.place)}}>
+                        <span class="cp-row-icon"><FaIcon @icon="location-dot" /></span>
+                        <span class="cp-grow"><b>{{row.name}}</b><small>{{row.address}}</small></span>
+                        <FaIcon @icon="chevron-right" />
+                    </button>
                 {{/each}}
-            </tbody>
-        </table>
-    </div>
-</Portal::ContentWrapper>
+            </div>
+        {{else}}
+            <Cp::Empty @icon="magnifying-glass" @title={{t "cp.places.no-match" query=this.query}} @text={{t "cp.places.no-match-text"}}>
+                <button type="button" class="cp-btn" {{on "click" this.clearSearch}}>{{t "cp.places.clear-search"}}</button>
+            </Cp::Empty>
+        {{/if}}
+    {{else}}
+        <Cp::Empty @icon="address-book" @title={{t "cp.places.empty-title"}} @text={{t "cp.places.empty-text"}}>
+            <button type="button" class="cp-btn is-primary" {{on "click" this.createPlace}}><FaIcon @icon="plus" /><span>{{t "cp.places.add-place"}}</span></button>
+        </Cp::Empty>
+    {{/if}}
+</main>
 
+{{#if this.editing}}
+    <Cp::Settings::PlaceSheet
+        @place={{this.editing}}
+        @title={{if this.editing.uuid (t "cp.places.edit-title") (t "cp.places.new-title")}}
+        @saveText={{if this.editing.uuid (t "cp.common.save") (t "cp.places.save")}}
+        @onSave={{this.savePlace}}
+        @onCancel={{this.closeSheet}}
+        @onDelete={{if this.editing.uuid (fn this.askDelete this.editing)}}
+    />
+{{/if}}
+
+{{#if this.deleting}}
+    <Cp::Sheet @title={{t "cp.places.delete-title" name=(or this.deleting.name this.deleting.street1 this.deleting.public_id)}} @onClose={{this.cancelDelete}}>
+        <:default>
+        <p>{{t "cp.places.delete-text"}}</p>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.cancelDelete}}>{{t "cp.common.keep"}}</button>
+            <button type="button" class="cp-btn is-danger" disabled={{this.deletePlace.isRunning}} {{on "click" (perform this.deletePlace)}} data-test-cp-place-confirm-delete>{{t "cp.common.delete"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}

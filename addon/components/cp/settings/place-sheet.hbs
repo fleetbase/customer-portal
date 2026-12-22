@@ -1,0 +1,119 @@
+<Cp::Sheet @title={{or @title (if this.isEditing (t "cp.places.edit-title") (t "cp.places.new-title"))}} @onClose={{this.cancel}} data-test-cp-place-sheet>
+    <:default>
+    <form class="cp-stack" id={{this.formId}} aria-label={{t "cp.places.title"}} {{on "submit" this.submit}}>
+        <div class="cp-field">
+            <label for="{{this.formId}}-name">{{t "cp.places.name"}}</label>
+            <span class="cp-input"><input id="{{this.formId}}-name" type="text" value={{this.data.name}} placeholder={{t "cp.places.name-placeholder"}} {{on "input" (fn this.update "name")}} /></span>
+        </div>
+
+        <div class="cp-field cp-place-lookup">
+            <label for="{{this.formId}}-street">{{t "cp.places.street"}}</label>
+            <span class="cp-input {{if this.streetError 'is-invalid'}}">
+                <FaIcon @icon="magnifying-glass" />
+                <input
+                    id="{{this.formId}}-street"
+                    type="text"
+                    autocomplete="off"
+                    value={{this.data.street1}}
+                    placeholder={{t "cp.places.street-placeholder"}}
+                    aria-invalid={{if this.streetError "true"}}
+                    {{on "input" this.searchStreet}}
+                />
+            </span>
+            {{#if this.lookup.isRunning}}
+                <div class="cp-place-lookup-menu"><div class="cp-row"><span class="cp-muted">{{t "cp.places.searching"}}</span></div></div>
+            {{else if this.results.length}}
+                <div class="cp-place-lookup-menu" role="listbox" aria-label={{t "cp.places.matches"}}>
+                    {{#each this.results as |result|}}
+                        <button type="button" class="cp-row" role="option" aria-selected="false" {{on "click" (fn this.pick result)}}>
+                            <span class="cp-row-icon"><FaIcon @icon="location-dot" /></span>
+                            <span class="cp-grow"><b>{{or result.name result.street1 result.address}}</b><small>{{or result.address result.street1}}</small></span>
+                        </button>
+                    {{/each}}
+                </div>
+            {{/if}}
+            {{#if this.streetError}}
+                <small class="is-error">{{this.streetError}}</small>
+            {{else}}
+                <small>{{t "cp.places.street-help"}}</small>
+            {{/if}}
+        </div>
+
+        <div class="cp-g2">
+            <div class="cp-field">
+                <label for="{{this.formId}}-unit">{{t "cp.places.unit"}} <em>{{t "cp.common.optional"}}</em></label>
+                <span class="cp-input"><input id="{{this.formId}}-unit" type="text" value={{this.data.street2}} {{on "input" (fn this.update "street2")}} /></span>
+            </div>
+            <div class="cp-field">
+                <label for="{{this.formId}}-building">{{t "cp.places.building"}} <em>{{t "cp.common.optional"}}</em></label>
+                <span class="cp-input"><input id="{{this.formId}}-building" type="text" value={{this.data.building}} {{on "input" (fn this.update "building")}} /></span>
+            </div>
+        </div>
+        <div class="cp-g2">
+            <div class="cp-field">
+                <label for="{{this.formId}}-hood">{{t "cp.places.neighbourhood"}} <em>{{t "cp.common.optional"}}</em></label>
+                <span class="cp-input"><input id="{{this.formId}}-hood" type="text" value={{this.data.neighborhood}} {{on "input" (fn this.update "neighborhood")}} /></span>
+            </div>
+            <div class="cp-field">
+                <label for="{{this.formId}}-code">{{t "cp.places.access-code"}} <em>{{t "cp.common.optional"}}</em></label>
+                <span class="cp-input"><input id="{{this.formId}}-code" type="text" autocomplete="off" value={{this.data.security_access_code}} {{on "input" (fn this.update "security_access_code")}} /></span>
+            </div>
+        </div>
+        <div class="cp-g2">
+            <div class="cp-field">
+                <label for="{{this.formId}}-postcode">{{t "cp.places.postcode"}}</label>
+                <span class="cp-input"><input id="{{this.formId}}-postcode" type="text" autocomplete="postal-code" value={{this.data.postal_code}} {{on "input" (fn this.update "postal_code")}} /></span>
+            </div>
+            <div class="cp-field">
+                <label for="{{this.formId}}-city">{{t "cp.places.city"}}</label>
+                <span class="cp-input"><input id="{{this.formId}}-city" type="text" autocomplete="address-level2" value={{this.data.city}} {{on "input" (fn this.update "city")}} /></span>
+            </div>
+        </div>
+        <div class="cp-g2">
+            <div class="cp-field">
+                <label for="{{this.formId}}-state">{{t "cp.places.state"}} <em>{{t "cp.common.optional"}}</em></label>
+                <span class="cp-input"><input id="{{this.formId}}-state" type="text" autocomplete="address-level1" value={{this.data.province}} {{on "input" (fn this.update "province")}} /></span>
+            </div>
+            <div class="cp-field">
+                <span class="cp-label">{{t "cp.places.country"}}</span>
+                <CountrySelect @value={{this.data.country}} @onChange={{this.setCountry}} @renderInPlace={{true}} aria-label={{t "cp.places.country"}} />
+            </div>
+        </div>
+
+        <div class="cp-field">
+            <span class="cp-label">{{t "cp.places.pin"}}</span>
+            <div class="cp-place-pin">
+                <Cp::Map @pins={{this.pins}} @center={{this.center}} @label={{t "cp.places.pin-map"}} />
+                {{#unless this.pins.length}}
+                    <span class="cp-place-pin-empty">{{t "cp.places.no-pin"}}</span>
+                {{/unless}}
+            </div>
+            <div class="cp-line is-wrap">
+                <small class="cp-grow cp-num">{{if this.coordinatesLabel this.coordinatesLabel (t "cp.places.pin-help")}}</small>
+                <button type="button" class="cp-link" aria-expanded={{if this.showCoordinates "true" "false"}} {{on "click" this.toggleCoordinates}}>{{t "cp.places.edit-coordinates"}}</button>
+            </div>
+            {{#if this.showCoordinates}}
+                <div class="cp-g2">
+                    <span class="cp-input"><input type="text" inputmode="decimal" aria-label={{t "cp.places.latitude"}} placeholder={{t "cp.places.latitude"}} value={{this.data.latitude}} {{on "input" (fn this.update "latitude")}} /></span>
+                    <span class="cp-input"><input type="text" inputmode="decimal" aria-label={{t "cp.places.longitude"}} placeholder={{t "cp.places.longitude"}} value={{this.data.longitude}} {{on "input" (fn this.update "longitude")}} /></span>
+                </div>
+            {{/if}}
+        </div>
+
+        <div class="cp-field">
+            <span class="cp-label">{{t "cp.places.phone"}} <em>{{t "cp.common.optional"}}</em></span>
+            <span class="cp-input cp-phone"><PhoneInput @value={{this.data.phone}} @onInput={{this.setPhone}} aria-label={{t "cp.places.phone"}} /></span>
+        </div>
+    </form>
+    </:default>
+    <:footer>
+        {{#if @onDelete}}
+            <button type="button" class="cp-btn" {{on "click" this.remove}} data-test-cp-place-delete>{{t "cp.common.delete"}}</button>
+        {{else}}
+            <button type="button" class="cp-btn" {{on "click" this.cancel}}>{{t "cp.common.cancel"}}</button>
+        {{/if}}
+        <button type="submit" form={{this.formId}} class="cp-btn is-primary" disabled={{this.isSaving}} data-test-cp-place-save>
+            {{if this.isSaving (t "cp.places.saving") (or @saveText (t "cp.places.save"))}}
+        </button>
+    </:footer>
+</Cp::Sheet>

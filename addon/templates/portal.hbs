@@ -1,78 +1,74 @@
-<Portal::Container>
-    <div class="portal-topbar">
-        <div class="portal-topbar-account">
-            <div class="portal-account-mark">
-                <FaIcon @icon="building-user" />
-            </div>
-            <div class="min-w-0">
-                <div class="portal-account-eyebrow">{{this.accountTypeLabel}}</div>
-                <div class="portal-account-name">{{this.accountName}}</div>
-            </div>
-        </div>
-        <div class="portal-topbar-actions">
-            <LinkTo @route="portal.support" class="portal-header-link">
-                <FaIcon @icon="headset" />
-                <span>{{t "portal.header.support"}}</span>
-            </LinkTo>
-            <LinkTo @route="portal.documents" class="portal-header-link hidden md:inline-flex">
-                <FaIcon @icon="folder-open" />
-                <span>{{t "portal.header.documents"}}</span>
-            </LinkTo>
-            <LocaleSelectorTray class="portal-locale-selector" />
-            <BasicDropdown class="portal-user-menu" @renderInPlace={{true}} as |dd|>
-                <dd.Trigger class="portal-user-trigger">
-                    <Image
-                        src={{this.currentUser.avatarUrl}}
-                        @fallbackSrc="https://s3.ap-southeast-1.amazonaws.com/flb-assets/static/no-avatar.png"
-                        alt={{this.currentUser.name}}
-                        class="portal-user-avatar"
-                    />
-                    <div class="hidden sm:flex flex-col min-w-0 text-left">
-                        <span class="portal-user-name">{{this.currentUser.name}}</span>
-                        <span class="portal-user-email">{{this.accountEmail}}</span>
-                    </div>
-                    <FaIcon @icon="caret-down" class="text-gray-400 text-xs" />
-                </dd.Trigger>
-                <dd.Content>
-                    <div class="next-dd-menu">
-                        <div class="px-1">
-                            <Layout::Sidebar::Item class="next-dd-item" @route="customer-portal.portal.settings.account" @icon="gear">{{t "portal.user-menu.account-settings"}}</Layout::Sidebar::Item>
-                        </div>
-                        <Layout::Header::DarkModeToggle />
-                        <div class="next-dd-menu-seperator"></div>
-                        <div class="px-1">
-                            <Layout::Sidebar::Item class="next-dd-item" @onClick={{this.invalidateSession}} @icon="person-running">{{t "portal.user-menu.logout"}}</Layout::Sidebar::Item>
-                        </div>
-                    </div>
-                </dd.Content>
-            </BasicDropdown>
-        </div>
-    </div>
-    <Portal::Main>
-        <Portal::Sidebar>
-            <div class="portal-nav-group">
-                <div class="portal-nav-label">{{t "portal.nav.workspace"}}</div>
-                <Layout::Sidebar::Item @route="customer-portal.portal.home" @icon="home">{{t "portal.nav.dashboard"}}</Layout::Sidebar::Item>
-                <Layout::Sidebar::Item @route="customer-portal.portal.orders" @icon="boxes-packing">{{t "portal.nav.orders"}}</Layout::Sidebar::Item>
-                <Layout::Sidebar::Item @route="customer-portal.portal.billing" @icon="file-invoice-dollar">{{t "portal.nav.billing"}}</Layout::Sidebar::Item>
-                <Layout::Sidebar::Item @route="customer-portal.portal.support" @icon="headset">{{t "portal.nav.support"}}</Layout::Sidebar::Item>
-                <Layout::Sidebar::Item @route="customer-portal.portal.documents" @icon="folder-open">{{t "portal.nav.documents"}}</Layout::Sidebar::Item>
-            </div>
-            <div class="portal-nav-group">
-                <div class="portal-nav-label">{{t "portal.nav.preferences"}}</div>
-                <Layout::Sidebar::Item @route="customer-portal.portal.address-book" @icon="address-book">{{t "portal.nav.address-book"}}</Layout::Sidebar::Item>
-                <Layout::Sidebar::Item @route="customer-portal.portal.notifications" @icon="bell">{{t "portal.nav.notifications"}}</Layout::Sidebar::Item>
-            </div>
+<div class="cp customer-portal-shell" data-test-cp-shell>
+    <header class="cp-topbar">
+        <LinkTo @route="portal.home" class="cp-topbar-brand" aria-label={{this.brandName}}>
+            <span class="cp-logo" aria-hidden="true">
+                {{#if this.brandLogo}}<img src={{this.brandLogo}} alt="" />{{else}}{{this.brandInitials}}{{/if}}
+            </span>
+            <span class="cp-truncate">{{this.brandName}}</span>
+        </LinkTo>
+        <nav class="cp-topbar-nav" aria-label={{t "cp.nav.main"}}>
+            <LinkTo @route="portal.home">{{t "cp.nav.home"}}</LinkTo>
+            <LinkTo @route="portal.orders">{{t "cp.nav.orders"}}</LinkTo>
+            <LinkTo @route="portal.billing">{{t "cp.nav.billing"}}</LinkTo>
+            <LinkTo @route="portal.support">{{t "cp.nav.support"}}</LinkTo>
+            <LinkTo @route="portal.documents">{{t "cp.nav.documents"}}</LinkTo>
             <RegistryYield @type="menu" @registry="customer-portal:sidebar" as |menuItem|>
-                <Layout::Sidebar::Item
-                    @onClick={{fn this.universe.transitionMenuItem "customer-portal.portal.virtual" menuItem}}
-                    @item={{menuItem}}
-                    @icon={{menuItem.icon}}
-                    @permission={{menuItem.permission}}
-                >{{menuItem.title}}</Layout::Sidebar::Item>
+                <a href="#" {{on "click" (fn this.openMenuItem menuItem)}}>{{menuItem.title}}</a>
             </RegistryYield>
-        </Portal::Sidebar>
-        <Portal::Section>{{outlet}}</Portal::Section>
-    </Portal::Main>
-    <Portal::Footer />
-</Portal::Container>
+        </nav>
+        <span class="cp-grow"></span>
+        <LinkTo @route="portal.orders.new" class="cp-btn is-primary cp-topbar-new" data-test-cp-new-order>
+            <FaIcon @icon="plus" />
+            <span>{{t "cp.nav.new-order"}}</span>
+        </LinkTo>
+        <button
+            type="button"
+            class="cp-account cp-desk-only"
+            aria-haspopup="menu"
+            aria-expanded={{if this.menuOpen "true" "false"}}
+            aria-label={{t "cp.menu.account-menu"}}
+            {{on "click" this.toggleMenu}}
+            data-test-cp-account
+        >
+            <Cp::Avatar @user={{this.currentUser}} />
+            <span class="cp-account-name cp-truncate">{{this.accountName}}</span>
+            <FaIcon @icon="chevron-down" @size="xs" class="cp-desk-only" />
+        </button>
+        <LinkTo @route="portal.more" class="cp-phone-only" aria-label={{t "cp.menu.account-menu"}}>
+            <Cp::Avatar @user={{this.currentUser}} />
+        </LinkTo>
+    </header>
+
+    {{#if this.menuOpen}}
+        <div class="cp-menu-backdrop" role="presentation" {{on "click" this.closeMenu}}></div>
+        <div class="cp-menu" role="menu" aria-label={{t "cp.menu.account-menu"}} {{on "click" this.closeMenuOnPick}} {{on "keydown" this.menuKey}} data-test-cp-menu>
+            <div class="cp-menu-who">
+                <b>{{this.currentUser.name}}</b>
+                <small>{{this.accountName}}</small>
+            </div>
+            <LinkTo @route="portal.address-book" class="cp-row" role="menuitem"><span class="cp-row-icon"><FaIcon @icon="address-book" /></span><span class="cp-grow"><b>{{t "cp.nav.address-book"}}</b></span></LinkTo>
+            <LinkTo @route="portal.notifications" class="cp-row" role="menuitem"><span class="cp-row-icon"><FaIcon @icon="bell" /></span><span class="cp-grow"><b>{{t "cp.nav.notifications"}}</b></span></LinkTo>
+            <LinkTo @route="portal.settings.account" class="cp-row" role="menuitem"><span class="cp-row-icon"><FaIcon @icon="user" /></span><span class="cp-grow"><b>{{t "cp.nav.account"}}</b></span></LinkTo>
+            <LinkTo @route="portal.settings.members" class="cp-row" role="menuitem"><span class="cp-row-icon"><FaIcon @icon="users" /></span><span class="cp-grow"><b>{{t "cp.nav.members"}}</b></span></LinkTo>
+            <button type="button" class="cp-row" role="menuitem" {{on "click" this.openLanguage}}><span class="cp-row-icon"><FaIcon @icon="globe" /></span><span class="cp-grow"><b>{{t "cp.menu.language"}}</b></span><span class="cp-muted">{{this.languageLabel}}</span></button>
+            <button type="button" class="cp-row" role="menuitemcheckbox" aria-checked={{if this.isDark "true" "false"}} {{on "click" this.toggleDark}}><span class="cp-row-icon"><FaIcon @icon="moon" /></span><span class="cp-grow"><b>{{t "cp.menu.dark-mode"}}</b></span><span class="cp-toggle {{if this.isDark 'is-on'}}" aria-hidden="true"><i></i></span></button>
+            <button type="button" class="cp-row" role="menuitem" {{on "click" this.invalidateSession}} data-test-cp-sign-out><span class="cp-row-icon"><FaIcon @icon="arrow-right-from-bracket" /></span><span class="cp-grow"><b>{{t "cp.menu.sign-out"}}</b></span></button>
+        </div>
+    {{/if}}
+
+    {{outlet}}
+
+    {{#unless this.hideTabs}}
+        <nav class="cp-tabs" aria-label={{t "cp.nav.main"}} data-test-cp-tabs>
+            <LinkTo @route="portal.home"><i><FaIcon @icon="house" /></i>{{t "cp.nav.home"}}</LinkTo>
+            <LinkTo @route="portal.orders" @current-when="portal.orders.index portal.orders.details"><i><FaIcon @icon="box" /></i>{{t "cp.nav.orders"}}</LinkTo>
+            <LinkTo @route="portal.orders.new" class="is-new"><i><FaIcon @icon="plus" /></i>{{t "cp.nav.new"}}</LinkTo>
+            <LinkTo @route="portal.billing"><i><FaIcon @icon="file-invoice-dollar" /></i>{{t "cp.nav.billing"}}</LinkTo>
+            <LinkTo @route="portal.more" class={{if this.inMore "is-on"}}><i><FaIcon @icon="bars" /></i>{{t "cp.nav.more"}}</LinkTo>
+        </nav>
+    {{/unless}}
+
+    {{#if this.languageOpen}}
+        <Cp::LanguageSheet @onClose={{this.closeLanguage}} />
+    {{/if}}
+</div>

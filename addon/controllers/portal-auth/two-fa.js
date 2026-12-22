@@ -39,7 +39,67 @@ export default class PortalAuthTwoFaController extends Controller {
     /** Why the last code was refused, under the field. */
     @tracked error = null;
 
+    /** Each wrong code draws a fresh set of boxes. */
+    @tracked attempt = 0;
+
+    /** A new code was just sent: the page says the old one no longer works. */
+    @tracked resent = false;
+
+    /** The list of other ways to get a code is open. */
+    @tracked isChoosing = false;
+
+    /** The customer signs in with an authenticator app: they may ask for a code instead. */
+    @tracked startedWithApp = false;
+
     queryParams = ['token', 'clientToken'];
+
+    get isSms() {
+        return this.method === 'sms';
+    }
+
+    /** Where the code went, with most of it hidden: m•••@example.com, •••• 4417. */
+    get maskedIdentity() {
+        const identity = String(this.identity ?? '');
+        if (identity.includes('@')) {
+            const [name, domain] = identity.split('@');
+            return `${name.slice(0, 1)}•••@${domain}`;
+        }
+        const digits = identity.replace(/\D/g, '');
+        return digits.length > 4 ? `•••• ${digits.slice(-4)}` : identity;
+    }
+
+    get isComplete() {
+        return String(this.verificationCode ?? '').length >= 6;
+    }
+
+    @action changeCode(code) {
+        this.verificationCode = String(code ?? '').trim();
+        this.error = null;
+    }
+
+    @action completeCode(code) {
+        this.changeCode(code);
+        return this.verifyCode.perform();
+    }
+
+    @action chooseAnotherWay() {
+        this.isChoosing = true;
+    }
+
+    @action closeChoosing() {
+        this.isChoosing = false;
+    }
+
+    @action useAuthenticatorApp() {
+        this.isChoosing = false;
+        this.method = 'authenticator_app';
+        this.countdownReady = false;
+    }
+
+    @action sendCodeInstead() {
+        this.isChoosing = false;
+        return this.resendCode.perform();
+    }
 
     get isAuthenticatorApp() {
         return this.method === 'authenticator_app';
@@ -65,6 +125,8 @@ export default class PortalAuthTwoFaController extends Controller {
         if (!verificationCode) {
             return;
         }
+
+        this.resent = false;
 
         if (!clientToken) {
             this.notifications.error(this.intl.t('auth.two-fa.verify-code.invalid-session-error-notification'));
@@ -93,9 +155,9 @@ export default class PortalAuthTwoFaController extends Controller {
                 return;
             }
 
-            this.error = message.includes('Verification code has expired')
-                ? this.intl.t('auth.two-fa.verify-code.verification-code-expired-notification')
-                : this.intl.t('auth.two-fa.verify-code.verification-code-failed-notification');
+            this.error = message.includes('Verification code has expired') ? this.intl.t('cp.auth.code.expired') : this.intl.t('cp.auth.code.wrong');
+            this.verificationCode = '';
+            this.attempt++;
         }
     }
 
@@ -119,7 +181,8 @@ export default class PortalAuthTwoFaController extends Controller {
             this.twoFactorSessionExpiresAfter = this.getExpirationDateFromClientToken(clientToken);
             this.countdownReady = true;
             this.isCodeExpired = false;
-            this.notifications.success(this.intl.t('auth.two-fa.resend-code.verification-code-resent-notification'));
+            this.resent = true;
+            this.attempt++;
         } catch {
             this.notifications.error(this.intl.t('auth.two-fa.resend-code.verification-code-resent-error-notification'));
         }

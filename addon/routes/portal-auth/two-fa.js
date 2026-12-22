@@ -76,6 +76,10 @@ export default class PortalAuthTwoFaRoute extends Route {
             controller.verificationCode = '';
             controller.error = null;
             controller.isCodeExpired = false;
+            controller.attempt = 0;
+            controller.resent = false;
+            controller.isChoosing = false;
+            controller.startedWithApp = method === 'authenticator_app';
             controller.twoFactorSessionExpiresAfter = controller.getExpirationDateFromClientToken(clientToken);
             // Codes from an authenticator app are not sent, so they do not expire
             controller.countdownReady = !controller.isAuthenticatorApp;

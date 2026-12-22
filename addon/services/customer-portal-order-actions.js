@@ -32,6 +32,45 @@ export default class CustomerPortalOrderActionsService extends ResourceActionSer
         return yield this.loadOrders.perform({ query });
     }
 
+    /** The order list as plain JSON: `{ query, completed, limit }`. The API has no paging offset, so "Show more" raises the limit. */
+    @task *loadOrderList(params = {}) {
+        const query = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== '' && value !== false));
+        const response = yield this.fetch.get('orders', query, { namespace: NAMESPACE });
+        return Array.isArray(response?.orders) ? response.orders : [];
+    }
+
+    /** Counts of active, completed and all orders. */
+    @task *loadOrderSummary() {
+        return yield this.fetch.get('orders/summary', {}, { namespace: NAMESPACE });
+    }
+
+    /** One order as plain JSON, with tracker data and ETA. */
+    @task *loadOrderDetails(id) {
+        const response = yield this.fetch.get(`orders/${id}`, {}, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
+    /** Cancel and answer with the order as plain JSON. The API keeps no reason yet; it is sent for when it does. */
+    @task *cancelOrderDetails(order, reason = null) {
+        const response = yield this.fetch.post(`orders/${this.identifier(order)}/cancel`, reason ? { reason } : {}, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
+    @task *rescheduleOrderDetails(order, scheduledAt) {
+        const response = yield this.fetch.post(`orders/${this.identifier(order)}/reschedule`, { scheduled_at: scheduledAt }, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
+    @task *attachOrderFiles(order, files = []) {
+        const response = yield this.fetch.post(`orders/${this.identifier(order)}/files`, { files }, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
+    @task *deleteOrderFile(order, fileId) {
+        const response = yield this.fetch.delete(`orders/${this.identifier(order)}/files/${fileId}`, {}, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
     @task *loadOrder(id) {
         return yield this.fetch.get(`orders/${id}`, {}, normalizeOptions('order'));
     }

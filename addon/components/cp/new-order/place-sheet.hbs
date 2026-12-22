@@ -1,0 +1,41 @@
+<Cp::Sheet @title={{@wizard.placeSheetTitle}} @onClose={{@wizard.closePlaceSheet}} data-test-cp-new-order-place-sheet>
+    {{#if @wizard.placeSheetWaypointType}}
+        <div class="cp-seg" role="group" aria-label={{t "cp.new-order.where.stop-kind"}}>
+            <button type="button" aria-pressed={{if (eq @wizard.placeSheetWaypointType "pickup") "true" "false"}} {{on "click" (fn @wizard.setWaypointType "pickup")}}>{{t "cp.new-order.where.pickup-kind"}}</button>
+            <button type="button" aria-pressed={{if (eq @wizard.placeSheetWaypointType "dropoff") "true" "false"}} {{on "click" (fn @wizard.setWaypointType "dropoff")}}>{{t "cp.new-order.where.dropoff-kind"}}</button>
+        </div>
+    {{/if}}
+    <span class="cp-input">
+        <FaIcon @icon="magnifying-glass" />
+        <input type="search" aria-label={{t "cp.common.search"}} placeholder={{t "cp.new-order.where.search-placeholder"}} value={{this.query}} autocomplete="off" {{on "input" this.search}} data-test-cp-new-order-place-search />
+        {{#if this.query}}
+            <button type="button" class="cp-icon-btn cp-no-clear" aria-label={{t "cp.common.clear"}} {{on "click" this.clear}}><FaIcon @icon="xmark" @size="sm" /></button>
+        {{/if}}
+    </span>
+
+    {{#if this.rows.length}}
+        <div class="cp-card is-flush">
+            {{#each this.rows as |row|}}
+                <button type="button" class="cp-row" {{on "click" (fn @wizard.choosePlace row.place)}} data-test-cp-new-order-place-option>
+                    <span class="cp-row-icon"><FaIcon @icon={{if row.saved "address-book" "location-dot"}} /></span>
+                    <span class="cp-grow"><b>{{row.label}}</b><small>{{row.detail}}</small></span>
+                </button>
+            {{/each}}
+        </div>
+    {{else if this.searchPlaces.isRunning}}
+        <Cp::Skel @rows={{3}} />
+    {{else if this.query}}
+        <p class="cp-muted">{{t "cp.new-order.where.no-match" query=this.query}}</p>
+    {{else}}
+        <p class="cp-muted">{{t "cp.new-order.where.no-saved"}}</p>
+    {{/if}}
+
+    <div class="cp-line is-even is-wrap">
+        <button type="button" class="cp-btn" {{on "click" (fn @wizard.newAddress null)}} data-test-cp-new-order-new-address><FaIcon @icon="plus" /><span>{{t "cp.new-order.where.new-address"}}</span></button>
+        {{#if @wizard.placeSheetCurrent}}
+            <button type="button" class="cp-btn" {{on "click" @wizard.editAddress}}><FaIcon @icon="pen" /><span>{{t "cp.new-order.where.edit-address"}}</span></button>
+        {{else}}
+            <button type="button" class="cp-btn" {{on "click" (fn @wizard.newAddress null)}}><FaIcon @icon="location-dot" /><span>{{t "cp.new-order.where.pick-on-map"}}</span></button>
+        {{/if}}
+    </div>
+</Cp::Sheet>

@@ -2,24 +2,30 @@ import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 
 export default class PortalAuthResetPasswordRoute extends Route {
-    @service store;
     @service fetch;
-    @service hostRouter;
-    @service notifications;
-    @service intl;
 
     async model({ id }) {
-        return this.fetch.get('auth/validate-verification', { id });
+        try {
+            const result = await this.fetch.get('auth/validate-verification', { id });
+            return { id, ...(result ?? {}) };
+        } catch {
+            return { id, is_valid: false };
+        }
     }
 
-    async setupController(controller, model) {
+    setupController(controller, model) {
         super.setupController(...arguments);
-        if (model.is_valid === false) {
-            this.notifications.warning(this.intl.t('auth.reset-password.invalid-verification-code'));
-            return this.hostRouter.transitionTo('customer-portal.portal-auth.forgot-password');
-        }
+        // An old or used link says so on the page and offers a new one.
+        controller.isExpired = model?.is_valid === false;
+        controller.error = null;
+        controller.codeError = null;
+    }
 
-        // set brand to controller
-        controller.brand = await this.store.findRecord('brand', 1);
+    resetController(controller, isExiting) {
+        if (isExiting) {
+            controller.password = null;
+            controller.showPassword = false;
+            controller.typedCode = false;
+        }
     }
 }

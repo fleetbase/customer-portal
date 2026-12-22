@@ -1,0 +1,16 @@
+<div class="cp-switch" ...attributes>
+    {{#if (has-block "lead")}}{{yield to="lead"}}{{/if}}
+    <span class="cp-grow" id={{this.labelId}}>
+        <b>{{@label}}</b>
+        {{#if @help}}<small>{{@help}}</small>{{/if}}
+    </span>
+    <button
+        type="button"
+        role="switch"
+        class="cp-toggle"
+        aria-checked={{if @checked "true" "false"}}
+        aria-labelledby={{this.labelId}}
+        disabled={{@disabled}}
+        {{on "click" this.toggle}}
+    ><i></i></button>
+</div>
