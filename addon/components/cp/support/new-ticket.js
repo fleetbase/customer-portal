@@ -24,6 +24,7 @@ export default class CpSupportNewTicketComponent extends Component {
     @tracked orderId = this.args.orderId ?? '';
     @tracked orders = [];
     @tracked tried = false;
+    @tracked files = [];
 
     constructor() {
         super(...arguments);
@@ -93,6 +94,10 @@ export default class CpSupportNewTicketComponent extends Component {
         this.tags = this.tags.filter((_, i) => i !== index);
     }
 
+    @action setFiles(files) {
+        this.files = files;
+    }
+
     @action submit(event) {
         event.preventDefault();
         this.send.perform();
@@ -116,6 +121,7 @@ export default class CpSupportNewTicketComponent extends Component {
                     priority: this.priority,
                     order: this.orderId || null,
                     tags: this.tags,
+                    files: this.files.map((file) => file.id),
                 },
                 { namespace: 'customer-portal/int/v1' }
             );

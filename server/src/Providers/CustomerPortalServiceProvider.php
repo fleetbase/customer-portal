@@ -2,11 +2,16 @@
 
 namespace Fleetbase\CustomerPortal\Providers;
 
+use Fleetbase\CustomerPortal\Listeners\NotifyPortalCustomerOfInvoice;
+use Fleetbase\CustomerPortal\Listeners\NotifyPortalCustomerOfOrder;
 use Fleetbase\FleetOps\Models\Issue;
+use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Providers\FleetOpsServiceProvider;
 use Fleetbase\Ledger\Providers\LedgerServiceProvider;
 use Fleetbase\Models\Comment;
+use Fleetbase\Models\File;
 use Fleetbase\Providers\CoreServiceProvider;
+use Illuminate\Support\Facades\Event;
 
 if (!class_exists(CoreServiceProvider::class)) {
     throw new \Exception('Customer Portal cannot be loaded without `fleetbase/core-api` installed!');
@@ -33,6 +38,8 @@ class CustomerPortalServiceProvider extends CoreServiceProvider
     public $observers = [
         Comment::class => \Fleetbase\CustomerPortal\Observers\CommentObserver::class,
         Issue::class   => \Fleetbase\CustomerPortal\Observers\IssueObserver::class,
+        Order::class   => \Fleetbase\CustomerPortal\Observers\PortalOrderObserver::class,
+        File::class    => \Fleetbase\CustomerPortal\Observers\PortalFileObserver::class,
     ];
 
     /**
@@ -63,8 +70,24 @@ class CustomerPortalServiceProvider extends CoreServiceProvider
     public function boot()
     {
         $this->registerObservers();
+        $this->registerCustomerNotifications();
         $this->registerExpansionsFrom(__DIR__ . '/../Expansions');
         $this->loadRoutesFrom(__DIR__ . '/../routes.php');
         $this->loadMigrationsFrom(__DIR__ . '/../../migrations');
+    }
+
+    /**
+     * Email portal customers about their orders and invoices, as their Notifications page
+     * lets them choose. Order created, documents and tickets go through the observers.
+     */
+    protected function registerCustomerNotifications(): void
+    {
+        foreach (NotifyPortalCustomerOfOrder::EVENTS as $event) {
+            Event::listen($event, NotifyPortalCustomerOfOrder::class);
+        }
+
+        foreach (NotifyPortalCustomerOfInvoice::events() as $event) {
+            Event::listen($event, NotifyPortalCustomerOfInvoice::class);
+        }
     }
 }

@@ -22,6 +22,7 @@ export default class PortalSupportDetailsController extends Controller {
     @tracked editing = null;
     @tracked editDraft = '';
     @tracked deleting = null;
+    @tracked replyFiles = [];
 
     reset() {
         this.issue = null;
@@ -30,6 +31,7 @@ export default class PortalSupportDetailsController extends Controller {
         this.draft = '';
         this.editing = null;
         this.deleting = null;
+        this.replyFiles = [];
     }
 
     @task({ restartable: true }) *load(id) {
@@ -102,7 +104,10 @@ export default class PortalSupportDetailsController extends Controller {
     }
 
     get attachments() {
-        const files = this.issue?.files ?? this.issue?.attachments ?? this.issue?.meta?.attachments ?? [];
+        return this.filesOf(this.issue?.files ?? this.issue?.attachments ?? this.issue?.meta?.attachments);
+    }
+
+    filesOf(files) {
         return (Array.isArray(files) ? files : []).filter(Boolean).map((file) => ({
             file,
             name: file.original_filename ?? file.name ?? file.filename ?? this.intl.t('cp.support.attachment'),
@@ -135,6 +140,7 @@ export default class PortalSupportDetailsController extends Controller {
                 comment,
                 id: comment.public_id ?? comment.uuid ?? comment.id,
                 content: comment.content,
+                files: this.filesOf(comment.files),
                 mine,
                 editable: Boolean(comment.editable) && !this.isClosed,
                 author: mine ? null : comment.author?.name,
@@ -170,13 +176,33 @@ export default class PortalSupportDetailsController extends Controller {
         this.reply.perform();
     }
 
+    @action setReplyFiles(files) {
+        this.replyFiles = files;
+    }
+
+    /** A reply is words (two letters or more), files, or both. */
     @task({ drop: true }) *reply() {
         const content = this.draft.trim();
-        if (content.length < 2) return;
+        const files = this.replyFiles.map((file) => file.id);
+        if (content.length < 2 && !files.length) return;
         try {
-            yield this.fetch.post(`issues/${this.id}/comments`, { content }, { namespace: NAMESPACE });
+            const body = files.length ? { files } : {};
+            if (content.length >= 2) body.content = content;
+            yield this.fetch.post(`issues/${this.id}/comments`, body, { namespace: NAMESPACE });
             this.draft = '';
+            this.replyFiles = [];
             yield this.reloadComments.perform();
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    /** Open a resolved or closed ticket again, to write on it. */
+    @task({ drop: true }) *reopen() {
+        try {
+            const response = yield this.fetch.post(`issues/${this.id}/reopen`, {}, { namespace: NAMESPACE });
+            if (response?.issue) this.issue = { ...this.issue, ...response.issue, files: this.issue.files, order: this.issue.order };
+            this.notifications.success(this.intl.t('cp.support.reopened'));
         } catch (error) {
             this.notifications.serverError(error);
         }
@@ -228,6 +254,7 @@ export default class PortalSupportDetailsController extends Controller {
 
     @action cancelDelete() {
         this.deleting = null;
+        this.replyFiles = [];
     }
 
     @task({ drop: true }) *confirmDelete() {

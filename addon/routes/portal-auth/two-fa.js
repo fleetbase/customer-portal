@@ -39,7 +39,7 @@ export default class PortalAuthTwoFaRoute extends Route {
 
             return this.fetch
                 .post('two-fa/validate', { token, identity, clientToken }, { namespace: CUSTOMER_PORTAL_NAMESPACE })
-                .then(({ clientToken, method, expired }) => {
+                .then(({ clientToken, method, channels, expired }) => {
                     // handle when code expired
                     if (expired === true) {
                         return this.invalidateTwoFaSession(token, identity);
@@ -51,6 +51,7 @@ export default class PortalAuthTwoFaRoute extends Route {
                         token,
                         clientToken,
                         method,
+                        channels: channels ?? [],
                     });
                 })
                 .catch((error) => {
@@ -69,10 +70,11 @@ export default class PortalAuthTwoFaRoute extends Route {
         super.setupController(...arguments);
 
         this.session.store.restore().then((restored) => {
-            const { clientToken, identity, method } = restored ?? {};
+            const { clientToken, identity, method, channels } = restored ?? {};
             controller.clientToken = clientToken;
             controller.identity = identity;
             controller.method = method;
+            controller.channels = Array.isArray(channels) ? channels : [];
             controller.verificationCode = '';
             controller.error = null;
             controller.isCodeExpired = false;

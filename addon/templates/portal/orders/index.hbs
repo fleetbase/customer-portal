@@ -71,7 +71,7 @@
                     <Cp::OrderList @orders={{this.visibleOrders}} />
                     {{#if this.canShowMore}}
                         <div class="cp-line is-center">
-                            <button type="button" class="cp-btn" disabled={{this.load.isRunning}} {{on "click" this.showMore}} data-test-cp-orders-more>{{t
+                            <button type="button" class="cp-btn" disabled={{or this.load.isRunning this.loadMore.isRunning}} {{on "click" this.showMore}} data-test-cp-orders-more>{{t
                                     "cp.common.show-more"
                                     count=25
                                 }}</button>

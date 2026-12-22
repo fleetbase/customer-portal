@@ -31,6 +31,9 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                             ['prefix' => 'auth', 'middleware' => [Fleetbase\Http\Middleware\ThrottleRequests::class]],
                             function ($router) {
                                 $router->post('login', 'AuthController@login');
+                                $router->get('brand', 'AuthController@brand');
+                                $router->post('reset-password-with-code', 'AuthController@resetPasswordWithCode');
+                                $router->post('forgot-password', 'AuthController@forgotPassword');
                             }
                         );
                         $router->group(
@@ -60,6 +63,8 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                                 $router->post('account/convert-to-vendor', 'CustomerConversionController@convertCurrentContactToVendor');
                                 $router->get('account/personnels', 'AccountPersonnelController@index');
                                 $router->post('account/personnels', 'AccountPersonnelController@store');
+                                $router->patch('account/personnels/{contact}', 'AccountPersonnelController@update');
+                                $router->post('account/personnels/{contact}/resend', 'AccountPersonnelController@resend');
                                 $router->delete('account/personnels/{contact}', 'AccountPersonnelController@destroy');
                                 $router->get('order-configs', 'OrderController@orderConfigs');
                                 $router->post('service-quotes/preliminary', 'ServiceQuoteController@preliminary');
@@ -87,6 +92,8 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                                 $router->post('issues/{id}/comments/{comment}/replies', 'SupportController@createReply');
                                 $router->patch('issues/{id}/comments/{comment}', 'SupportController@updateComment');
                                 $router->delete('issues/{id}/comments/{comment}', 'SupportController@deleteComment');
+                                $router->post('issues/{id}/reopen', 'SupportController@reopen');
+                                $router->post('issues/{id}/files', 'SupportController@attachFiles');
                                 $router->get('issues/{id}', 'SupportController@issue');
                                 $router->get('documents', 'DocumentController@documents');
                                 $router->get('address-book', 'AddressBookController@addressBook');

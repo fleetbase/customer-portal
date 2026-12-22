@@ -1,3 +1,13 @@
-<Layout::AuthShell @label={{t "cp.auth.label"}} class="cp-auth" data-test-cp-auth>
+<Layout::AuthShell @label={{t "cp.auth.label"}} class="cp-auth {{if @model.brand 'has-courier'}}" data-test-cp-auth>
+    {{#if @model.brand}}
+        <div class="cp-auth-courier" data-test-cp-auth-courier>
+            {{#if @model.brand.logo_url}}
+                <img src={{@model.brand.logo_url}} alt="" class="cp-auth-courier-logo" />
+            {{else}}
+                <span class="cp-auth-courier-tile" aria-hidden="true">{{cp-initials @model.brand.name}}</span>
+            {{/if}}
+            <span class="cp-auth-courier-name">{{@model.brand.name}}</span>
+        </div>
+    {{/if}}
     {{outlet}}
 </Layout::AuthShell>

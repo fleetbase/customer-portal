@@ -32,11 +32,22 @@ export default class CustomerPortalOrderActionsService extends ResourceActionSer
         return yield this.loadOrders.perform({ query });
     }
 
-    /** The order list as plain JSON: `{ query, completed, limit }`. The API has no paging offset, so "Show more" raises the limit. */
+    /** The order list as plain JSON: `{ query, completed, active, limit }`. */
     @task *loadOrderList(params = {}) {
+        const page = yield this.loadOrderPage.perform(params);
+        return page.orders;
+    }
+
+    /**
+     * One page of orders as plain JSON: `{ query, completed, active, limit, offset }`.
+     * Answers `{ orders, hasMore, nextOffset }`.
+     */
+    @task *loadOrderPage(params = {}) {
         const query = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== '' && value !== false));
         const response = yield this.fetch.get('orders', query, { namespace: NAMESPACE });
-        return Array.isArray(response?.orders) ? response.orders : [];
+        const orders = Array.isArray(response?.orders) ? response.orders : [];
+        const hasMore = typeof response?.has_more === 'boolean' ? response.has_more : orders.length >= Number(query.limit ?? 25);
+        return { orders, hasMore, nextOffset: response?.next_offset ?? Number(query.offset ?? 0) + orders.length };
     }
 
     /** Counts of active, completed and all orders. */
@@ -50,7 +61,7 @@ export default class CustomerPortalOrderActionsService extends ResourceActionSer
         return response?.order ?? response;
     }
 
-    /** Cancel and answer with the order as plain JSON. The API keeps no reason yet; it is sent for when it does. */
+    /** Cancel, with the reason when one is given, and answer with the order as plain JSON. */
     @task *cancelOrderDetails(order, reason = null) {
         const response = yield this.fetch.post(`orders/${this.identifier(order)}/cancel`, reason ? { reason } : {}, { namespace: NAMESPACE });
         return response?.order ?? response;

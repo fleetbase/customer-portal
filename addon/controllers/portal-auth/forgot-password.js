@@ -28,7 +28,8 @@ export default class PortalAuthForgotPasswordController extends Controller {
         this.error = null;
 
         try {
-            yield this.fetch.post('auth/get-magic-reset-link', { email: this.email });
+            // The portal's own endpoint: its email links to the portal's reset page, not the console's.
+            yield this.fetch.post('auth/forgot-password', { email: this.email }, { namespace: 'customer-portal/int/v1' });
             this.isSent = true;
             this.reason = null;
         } catch (error) {

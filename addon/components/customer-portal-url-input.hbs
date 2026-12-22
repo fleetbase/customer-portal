@@ -1,12 +1,13 @@
-<span class="cp-input {{if @invalid 'is-invalid'}} cp-url-input">
-    <span class="cp-muted cp-url-prefix cp-desk-only">{{this.prefix}}</span>
+<span class="cp-admin-url {{if @invalid 'is-invalid'}}">
+    <span class="cp-admin-url-prefix">{{this.prefix}}</span>
     <input
         id={{@id}}
+        class="cp-admin-url-input"
         type="text"
         autocomplete="off"
         autocapitalize="none"
         spellcheck="false"
-        value={{this.value}}
+        value={{@value}}
         placeholder={{@placeholder}}
         disabled={{@disabled}}
         aria-invalid={{if @invalid "true"}}

@@ -12,9 +12,9 @@ const EMPTY_FILTERS = { status: '', type: '', from: '', to: '', place: '', sort:
 /**
  * Orders: search, Active / Delivered / All, a filter sheet, a table or cards, and a map.
  *
- * The API filters by search text and by "completed" only, and returns the newest
- * `limit` orders (25 by default, no offset). So "Show more" asks again for 25 more,
- * and the filter sheet (status, type, dates, place, sort) works on the orders loaded.
+ * The API filters by search text and by active or delivered, a page of 25 at a time;
+ * "Show more" adds the next page. The filter sheet (status, type, dates, place, sort)
+ * works on the orders loaded.
  */
 export default class PortalOrdersIndexController extends Controller {
     @service customerPortalOrderActions;
@@ -22,13 +22,15 @@ export default class PortalOrdersIndexController extends Controller {
     @service hostRouter;
     @service intl;
     @service currentUser;
+    @service notifications;
 
     queryParams = ['query', 'show', 'view'];
 
     @tracked query = '';
     @tracked show = 'active';
     @tracked view = 'list';
-    @tracked limit = PAGE;
+    @tracked hasMore = false;
+    @tracked nextOffset = 0;
     @tracked orders = [];
     @tracked summary = null;
     @tracked configs = null;
@@ -40,7 +42,6 @@ export default class PortalOrdersIndexController extends Controller {
     @tracked selectedId = null;
 
     start() {
-        this.limit = PAGE;
         this.load.perform();
         this.loadSide.perform();
     }
@@ -51,14 +52,24 @@ export default class PortalOrdersIndexController extends Controller {
         this.filterOpen = false;
     }
 
+    get pageParams() {
+        return {
+            query: this.query?.trim(),
+            completed: this.show === 'done' ? 1 : null,
+            active: this.show === 'active' ? 1 : null,
+            limit: PAGE,
+        };
+    }
+
+    /** The first page, for the search and the segment as they are now. */
     @restartableTask *load() {
         this.error = null;
+        this.loadMore.cancelAll();
         try {
-            this.orders = yield this.customerPortalOrderActions.loadOrderList.perform({
-                query: this.query?.trim(),
-                completed: this.show === 'done' ? 1 : null,
-                limit: this.limit,
-            });
+            const page = yield this.customerPortalOrderActions.loadOrderPage.perform({ ...this.pageParams, offset: 0 });
+            this.orders = page.orders;
+            this.hasMore = page.hasMore;
+            this.nextOffset = page.nextOffset;
         } catch (error) {
             this.error = error;
         } finally {
@@ -84,7 +95,6 @@ export default class PortalOrdersIndexController extends Controller {
     @restartableTask *search(value) {
         yield timeout(300);
         this.query = value;
-        this.limit = PAGE;
         yield this.load.perform();
     }
 
@@ -181,9 +191,8 @@ export default class PortalOrdersIndexController extends Controller {
         return this.filterOrders(this.draftFilters).length;
     }
 
-    /** The API returned as many as asked for: there may be more. */
     get canShowMore() {
-        return this.orders.length >= this.limit;
+        return this.hasMore;
     }
 
     get totalForSegment() {
@@ -237,16 +246,13 @@ export default class PortalOrdersIndexController extends Controller {
     @action clearSearch() {
         this.search.cancelAll();
         this.query = '';
-        this.limit = PAGE;
         this.load.perform();
     }
 
     @action setShow(value) {
         if (this.show === value) return;
-        const reload = value === 'done' || this.show === 'done';
         this.show = value;
-        this.limit = PAGE;
-        if (reload) this.load.perform();
+        this.load.perform();
     }
 
     @action toggleView() {
@@ -254,8 +260,21 @@ export default class PortalOrdersIndexController extends Controller {
     }
 
     @action showMore() {
-        this.limit = this.limit + PAGE;
-        this.load.perform();
+        this.loadMore.perform();
+    }
+
+    /** The next page, added under the orders shown; an order already shown is not added twice. */
+    @task({ drop: true }) *loadMore() {
+        try {
+            const page = yield this.customerPortalOrderActions.loadOrderPage.perform({ ...this.pageParams, offset: this.nextOffset });
+            const seen = new Set(this.orders.map((order) => orderIdentifier(order)));
+            this.orders = [...this.orders, ...page.orders.filter((order) => !seen.has(orderIdentifier(order)))];
+            this.hasMore = page.hasMore;
+            this.nextOffset = page.nextOffset;
+        } catch (error) {
+            this.error = null;
+            this.notifications.serverError(error);
+        }
     }
 
     @action retry() {

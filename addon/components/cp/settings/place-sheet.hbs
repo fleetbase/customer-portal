@@ -83,7 +83,7 @@
         <div class="cp-field">
             <span class="cp-label">{{t "cp.places.pin"}}</span>
             <div class="cp-place-pin">
-                <Cp::Map @pins={{this.pins}} @center={{this.center}} @label={{t "cp.places.pin-map"}} />
+                <Cp::Map @pins={{this.pins}} @center={{this.center}} @interactive={{true}} @onPinMove={{this.movePin}} @label={{t "cp.places.pin-map"}} data-test-cp-place-map />
                 {{#unless this.pins.length}}
                     <span class="cp-place-pin-empty">{{t "cp.places.no-pin"}}</span>
                 {{/unless}}

@@ -34,6 +34,11 @@
                         <div class="cp-msg {{if message.mine 'is-me'}}">
                             {{#if message.author}}<b>{{message.author}}</b>{{/if}}
                             <span class="cp-msg-text">{{message.content}}</span>
+                            {{#each message.files as |attachment|}}
+                                <button type="button" class="cp-msg-file" {{on "click" (fn this.openFile attachment)}}>
+                                    <FaIcon @icon={{if attachment.isImage "image" "paperclip"}} /><span class="cp-truncate">{{attachment.name}}</span>
+                                </button>
+                            {{/each}}
                             <small>{{message.time}}</small>
                             {{#if message.editable}}
                                 <span class="cp-line">
@@ -49,6 +54,11 @@
                         @closed={{this.isClosed}}
                         @orderId={{this.orderId}}
                         @value={{this.draft}}
+                        @name="desk"
+                        @files={{this.replyFiles}}
+                        @onFiles={{this.setReplyFiles}}
+                        @reopening={{this.reopen.isRunning}}
+                        @onReopen={{perform this.reopen}}
                         @busy={{this.reply.isRunning}}
                         @onInput={{this.setDraft}}
                         @onKey={{this.replyKey}}
@@ -81,6 +91,11 @@
             @closed={{this.isClosed}}
             @orderId={{this.orderId}}
             @value={{this.draft}}
+            @name="phone"
+            @files={{this.replyFiles}}
+            @onFiles={{this.setReplyFiles}}
+            @reopening={{this.reopen.isRunning}}
+            @onReopen={{perform this.reopen}}
             @busy={{this.reply.isRunning}}
             @onInput={{this.setDraft}}
             @onKey={{this.replyKey}}

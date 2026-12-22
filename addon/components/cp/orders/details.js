@@ -17,6 +17,7 @@ import {
     distanceLabel,
     STAGE_STEP,
 } from '../../../utils/order-view';
+import { invoiceState, STATE_TONE } from '../../../utils/invoice-view';
 import { arrayFor, valueFor } from '../../../utils/model-access';
 
 const CLOSED = ['done', 'cancelled'];
@@ -52,6 +53,25 @@ export default class CpOrdersDetailsComponent extends Component {
 
     get stage() {
         return orderStage(this.order);
+    }
+
+    /** Why it was cancelled, when the customer or the courier said. */
+    get cancelReasonText() {
+        const reason = valueFor(this.order, 'cancel_reason') ?? valueFor(this.order, 'meta.customer_portal.cancel_reason');
+        return this.stage === 'cancelled' && reason ? String(reason) : null;
+    }
+
+    /** The order's invoice, when Ledger has sent one: `{ id, number, label, tone }`. */
+    get invoice() {
+        const invoice = valueFor(this.order, 'invoice');
+        if (!invoice || !(invoice.id ?? invoice.uuid)) return null;
+        const state = invoiceState(invoice);
+        return {
+            id: invoice.id ?? invoice.uuid,
+            number: invoice.number ?? invoice.id,
+            label: this.intl.t(`cp.billing.state.${state}`),
+            tone: STATE_TONE[state],
+        };
     }
 
     get live() {

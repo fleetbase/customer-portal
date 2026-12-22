@@ -779,6 +779,8 @@ cp:
       app-hint: Works without a signal
       send-instead: Send me a code
       send-hint: By email or text message
+      by-email: Email
+      by-sms: Text message
       cancel: Cancel and sign in as someone else
     verify:
       email-title: Confirm your email
@@ -808,6 +810,7 @@ cp:
       sent-title: Check your email
       sent-text: If {email} has an account, a link is on its way.
       link-lasts: The link works once, for a short time.
+      have-code: I have a code
       another-email: Use another email
       failed: We could not send the link. Try again.
       moved-title: You need a new password
@@ -817,6 +820,7 @@ cp:
     reset:
       title: Choose a new password
       code: Code from the email
+      by-code-lede: Type your email, the code from the email we sent, and a new password.
       new-password: New password
       save: Save and sign in
       wrong-code: That code is not right. Check the email again.
@@ -911,6 +915,8 @@ cp:
       choose-new-time: Choose a new time
       cancelled-title: This order was cancelled
       cancelled-text: It will not be delivered.
+      cancelled-reason: 'It will not be delivered. Reason: {reason}'
+      invoice: Invoice
       tracking-number: Tracking number
       copy-tracking: Copy tracking number
       show-label: Show label and QR code
@@ -1309,6 +1315,15 @@ cp:
     closed-title: This ticket is closed
     closed-text: Write again if it is not solved.
     write-again: Write a new ticket
+    closed-text-reopen: Open it again to write more, or write a new ticket.
+    reopen: Open again
+    reopened: The ticket is open again
+    attach: Add files
+    files-to-send: Files to send
+    remove-file: Take off {name}
+    file-kind: '{name} is not a kind of file we take'
+    file-limit: Up to 10 files at a time
+    file-not-added: '{name} could not be added'
     col:
       ticket: Ticket
       number: Number
@@ -1345,6 +1360,8 @@ cp:
       details: Details
       details-placeholder: What happened?
       details-error: Tell us what happened
+      files: Photos or files
+      files-help: Up to 10. Photos, PDFs, documents and videos.
       tags: Tags
       tag-placeholder: Add a tag
       remove-tag: Remove {tag}
@@ -1415,9 +1432,9 @@ cp:
     country: Country
     pin: Pin
     pin-map: Map with the place's pin
-    no-pin: Pick an address to place the pin
+    no-pin: Pick an address, or tap the map to place the pin
     pin-at: '{lat}, {lng}'
-    pin-help: The pin is set when you pick an address.
+    pin-help: Pick an address, or tap the map. Drag the pin to the exact door.
     edit-coordinates: Type the coordinates
     latitude: Latitude
     longitude: Longitude
@@ -1438,15 +1455,17 @@ cp:
       support: Support
       documents: Documents
     labels:
-      order_created: Order created
-      order_dispatched: Order dispatched
-      order_delayed: Order delayed
+      order_created: Order booked
+      order_dispatched: Order on its way
+      order_delayed: Delivery attempt failed
       driver_nearby: Driver nearby
       order_delivered: Order delivered
-      invoice_due: Invoice due
-      invoice_paid: Invoice paid
-      ticket_updated: Ticket updated
-      document_available: Document available
+      invoice_due: New invoice to pay
+      invoice_paid: Payment received
+      ticket_updated: Replies and changes to your tickets
+      document_available: Documents added to your orders
+      order_canceled: Order canceled or not delivered
+    who: Everyone who signs in for this account gets these emails.
   account:
     title: Account
     about: About you
@@ -1512,7 +1531,7 @@ cp:
       member: Member
       member-text: Orders, invoices, documents and support
       admin: Admin
-      admin-text: The same, and can add and remove people
+      admin-text: The same, and can add, remove and change people
     status:
       active: Active
       invited: Invited
@@ -1527,6 +1546,20 @@ cp:
     remove-title: Remove {name}?
     remove-text: They can no longer sign in to this company. The orders they made stay.
     removed: Person removed
+    remove-failed: We could not remove this person
+    view: View
+    you: (you)
+    view-only-title: Only admins can change members
+    view-only-text: Ask an admin of your company to add or remove someone.
+    role-changed: '{name} is now {role}'
+    role-failed: We could not change the role
+    resend: Email a sign-in link
+    send-link: Email a link to choose a password
+    resent: We emailed {email} a link
+    resend-failed: We could not send the link
+    existing-title: '{name} already has an account'
+    existing-text: '{email} can already sign in. Add them to your company? They keep their password.'
+    existing-add: Add them
   admin:
     title: Customer portal
     subtitle: What your customers see and can do.
@@ -1564,3 +1597,10 @@ cp:
     unsaved: '{count, plural, one {One change not saved} other {# changes not saved}}'
     saved-now: Saved just now
     saving: Saving…
+    loading: Loading customer portal settings
+    address-tip: Customers sign in, order and follow their deliveries at this address.
+    address-empty: Choose a name for the address
+    share: Share with customers
+    share-sub: The link to send them
+    no-order-types-sub: Add order types in Fleet-Ops to let customers order
+    no-quotes-sub: Add service rates in Fleet-Ops to show customers a Service Quote

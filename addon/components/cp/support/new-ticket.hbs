@@ -54,6 +54,14 @@
         </div>
 
         <div class="cp-field">
+            <span class="cp-label">{{t "cp.support.form.files"}} <em>{{t "cp.common.optional"}}</em></span>
+            <div class="cp-attach-field">
+                <Cp::Support::Attachments @name="new-ticket" @files={{this.files}} @onChange={{this.setFiles}} />
+                <small>{{t "cp.support.form.files-help"}}</small>
+            </div>
+        </div>
+
+        <div class="cp-field">
             <label for="cp-ticket-tag">{{t "cp.support.form.tags"}} <em>{{t "cp.common.optional"}}</em></label>
             <div class="cp-line is-wrap">
                 {{#each this.tags as |tag index|}}

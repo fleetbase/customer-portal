@@ -18,6 +18,7 @@ export default class CustomerPortalAdminSettingsComponent extends Component {
     @service intl;
     @service currentUser;
     @service hostRouter;
+    @service router;
 
     @tracked accessUrlSlug;
     @tracked accessUrlSlugValidation;
@@ -28,7 +29,6 @@ export default class CustomerPortalAdminSettingsComponent extends Component {
     @tracked paymentsEnabled = false;
     @tracked paymentsOnboardCompleted = false;
     @tracked saved = null;
-    @tracked savedAt = null;
     @tracked loadFailed = false;
 
     constructor() {
@@ -49,8 +49,16 @@ export default class CustomerPortalAdminSettingsComponent extends Component {
         return validation.message ?? this.intl.t('cp.admin.address-invalid');
     }
 
-    get saveDisabled() {
-        return this.saveConfig.isRunning || this.setAccessUrlSlug.isRunning || !this.accessUrlSlug || Boolean(this.slugError);
+    /** The line under the address: checking, taken, free. */
+    get slugStatus() {
+        if (this.setAccessUrlSlug.isRunning) return this.intl.t('cp.admin.checking');
+        if (this.slugError) return this.slugError;
+        if (this.accessUrlSlug) return this.intl.t('cp.admin.address-free');
+        return this.intl.t('cp.admin.address-empty');
+    }
+
+    get canTakeCards() {
+        return this.paymentsEnabled || (this.isStripeEnabled && this.paymentsOnboardCompleted);
     }
 
     get portalUrl() {
@@ -79,10 +87,14 @@ export default class CustomerPortalAdminSettingsComponent extends Component {
         };
     }
 
-    get changeCount() {
-        if (!this.saved) return 0;
+    /** The settings changed since the last load or save, for the window's settings bar. */
+    get changes() {
+        if (!this.saved) return [];
         const now = this.snapshot;
-        return Object.keys(now).filter((key) => now[key] !== this.saved[key]).length;
+        const names = { slug: 'cp.admin.address', orders: 'cp.admin.order-types', rates: 'cp.admin.quotes', pay: 'cp.admin.pay-by-card' };
+        return Object.keys(now)
+            .filter((key) => now[key] !== this.saved[key])
+            .map((key) => this.intl.t(names[key]));
     }
 
     get orderRows() {
@@ -101,6 +113,11 @@ export default class CustomerPortalAdminSettingsComponent extends Component {
             help: record.currency,
             on: this.enabledServiceRateIds.includes(this.identifier(record)),
         }));
+    }
+
+    /** The console's router: this page renders in the console's Settings window, where there is no `hostRouter`. */
+    get consoleRouter() {
+        return this.hostRouter ?? this.router;
     }
 
     identifier(record) {
@@ -129,6 +146,12 @@ export default class CustomerPortalAdminSettingsComponent extends Component {
     }
 
     @task *saveConfig() {
+        if (!this.accessUrlSlug || this.slugError) {
+            this.notifications.warning(this.slugError ?? this.intl.t('cp.admin.address-empty'));
+            throw new Error(this.slugError ?? 'address');
+        }
+        yield this.setAccessUrlSlug.last;
+
         const customerPortalConfig = {
             accessUrlSlug: this.accessUrlSlug,
             enabledOrderConfigIds: this.enabledOrderConfigIds,
@@ -143,11 +166,25 @@ export default class CustomerPortalAdminSettingsComponent extends Component {
             this.paymentsEnabled = response.paymentsEnabled === true;
             this.paymentsOnboardCompleted = response.paymentsOnboardCompleted === true;
             this.saved = this.snapshot;
-            this.savedAt = new Date();
             this.notifications.success(this.intl.t('cp.common.saved'));
         } catch (error) {
             this.notifications.serverError(error);
+            throw error;
         }
+    }
+
+    /** Back to the values last loaded or saved. */
+    @action discard() {
+        if (!this.saved) return;
+        this.accessUrlSlug = this.saved.slug;
+        this.accessUrlSlugValidation = null;
+        this.enabledOrderConfigIds = this.saved.orders ? this.saved.orders.split(',') : [];
+        this.enabledServiceRateIds = this.saved.rates ? this.saved.rates.split(',') : [];
+        this.paymentsEnabled = this.saved.pay;
+    }
+
+    @action openPortal() {
+        window.open(this.portalUrl, '_blank', 'noopener');
     }
 
     @restartableTask *setAccessUrlSlug(accessUrlSlug = '') {
@@ -173,11 +210,11 @@ export default class CustomerPortalAdminSettingsComponent extends Component {
     }
 
     @action finishStripe() {
-        this.hostRouter.transitionTo('console.fleet-ops.settings.payments.onboard');
+        this.consoleRouter.transitionTo('console.fleet-ops.settings.payments.onboard');
     }
 
     @action openOrganization() {
-        this.hostRouter.transitionTo('console.settings.index');
+        this.consoleRouter.transitionTo('console.settings.index');
     }
 
     @action toggleOrderConfig(orderConfig) {

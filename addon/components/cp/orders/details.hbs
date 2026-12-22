@@ -35,7 +35,11 @@
                 <button type="button" class="cp-link" {{on "click" (fn this.openSheet "reschedule")}}>{{t "cp.orders.d.choose-new-time"}}</button>
             </Cp::Note>
         {{else if (eq this.stage "cancelled")}}
-            <Cp::Note @title={{t "cp.orders.d.cancelled-title"}} @text={{t "cp.orders.d.cancelled-text"}} />
+            <Cp::Note
+                @title={{t "cp.orders.d.cancelled-title"}}
+                @text={{if this.cancelReasonText (t "cp.orders.d.cancelled-reason" reason=this.cancelReasonText) (t "cp.orders.d.cancelled-text")}}
+                data-test-cp-order-cancel-reason
+            />
         {{/if}}
 
         <div class="cp-card cp-od-tracking">
@@ -46,6 +50,18 @@
             <button type="button" class="cp-icon-btn" aria-label={{t "cp.orders.d.copy-tracking"}} {{on "click" (fn this.copy this.tracking)}}><FaIcon @icon="copy" /></button>
             <button type="button" class="cp-icon-btn" aria-label={{t "cp.orders.d.show-label"}} {{on "click" (fn this.openSheet "label")}}><FaIcon @icon="qrcode" /></button>
         </div>
+
+        {{#if this.invoice}}
+            <LinkTo @route="portal.billing.details" @model={{this.invoice.id}} class="cp-card cp-od-invoice" data-test-cp-order-invoice>
+                <span class="cp-row-icon"><FaIcon @icon="file-invoice-dollar" /></span>
+                <span class="cp-grow">
+                    <small class="cp-muted">{{t "cp.orders.d.invoice"}}</small>
+                    <b class="cp-num">{{this.invoice.number}}</b>
+                </span>
+                <span class="cp-tag {{if this.invoice.tone (concat 'is-' this.invoice.tone)}}">{{this.invoice.label}}</span>
+                <FaIcon @icon="chevron-right" class="cp-muted" />
+            </LinkTo>
+        {{/if}}
 
         <div class="cp-line is-even cp-od-actions">
             {{#if this.orderAgainFirst}}

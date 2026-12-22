@@ -4,6 +4,7 @@
         <div class="cp-head"><div class="cp-grow"><h1>{{t "cp.notifications.title"}}</h1></div></div>
         <p class="cp-muted">
             {{#if this.email}}{{t "cp.notifications.sent-to" email=this.email}}{{else}}{{t "cp.notifications.saves-itself"}}{{/if}}
+            {{t "cp.notifications.who"}}
         </p>
         {{#each this.groups as |group|}}
             <section class="cp-card" aria-labelledby="cp-notif-{{group.key}}">

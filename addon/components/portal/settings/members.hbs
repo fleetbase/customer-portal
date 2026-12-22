@@ -1,9 +1,9 @@
 <main class="cp-main" data-test-cp-members>
-    <div class="cp-stack is-loose cp-members">
+    <div class="cp-stack is-loose cp-narrow cp-members">
         <LinkTo @route="portal.more" class="cp-link cp-back cp-phone-only"><FaIcon @icon="chevron-left" />{{t "cp.nav.more"}}</LinkTo>
         <div class="cp-head">
             <div class="cp-grow"><h1>{{t "cp.members.title"}}</h1></div>
-            {{#if this.isCompanyAccount}}
+            {{#if (and this.isCompanyAccount this.canManage)}}
                 <button type="button" class="cp-btn is-primary" {{on "click" this.openAdd}} data-test-cp-member-add><FaIcon @icon="plus" /><span>{{t "cp.common.add"}}</span></button>
             {{/if}}
         </div>
@@ -16,6 +16,9 @@
                     <button type="button" class="cp-link" {{on "click" (perform this.loadPersonnel)}}>{{t "cp.common.try-again"}}</button>
                 </Cp::Note>
             {{else if this.rows.length}}
+                {{#unless this.canManage}}
+                    <Cp::Note @tone="info" @title={{t "cp.members.view-only-title"}} @text={{t "cp.members.view-only-text"}} data-test-cp-members-view-only />
+                {{/unless}}
                 <table class="cp-table cp-desk-only">
                     <thead>
                         <tr>
@@ -29,11 +32,11 @@
                     <tbody>
                         {{#each this.rows as |row|}}
                             <tr>
-                                <td title={{row.name}}><b class="cp-strong">{{row.name}}</b></td>
+                                <td title={{row.name}}><b class="cp-strong">{{row.name}}</b>{{#if row.isMe}} <span class="cp-muted">{{t "cp.members.you"}}</span>{{/if}}</td>
                                 <td title={{row.email}}>{{or row.email "-"}}</td>
                                 <td>{{row.roleLabel}}</td>
                                 <td><span class="cp-tag {{row.tone}}">{{row.statusLabel}}</span></td>
-                                <td class="is-right"><button type="button" class="cp-link" {{on "click" (fn this.openOne row.personnel)}}>{{t "cp.members.manage"}}</button></td>
+                                <td class="is-right"><button type="button" class="cp-link" {{on "click" (fn this.openOne row.personnel)}}>{{if this.canManage (t "cp.members.manage") (t "cp.members.view")}}</button></td>
                             </tr>
                         {{/each}}
                     </tbody>
@@ -42,14 +45,16 @@
                     {{#each this.rows as |row|}}
                         <button type="button" class="cp-row" {{on "click" (fn this.openOne row.personnel)}}>
                             <span class="cp-row-icon"><FaIcon @icon="user" /></span>
-                            <span class="cp-grow"><b>{{row.name}}</b><small>{{row.roleLabel}}, {{row.statusWord}}</small></span>
+                            <span class="cp-grow"><b>{{row.name}}{{#if row.isMe}} <span class="cp-muted">{{t "cp.members.you"}}</span>{{/if}}</b><small>{{row.roleLabel}}, {{row.statusWord}}</small></span>
                             <FaIcon @icon="chevron-right" />
                         </button>
                     {{/each}}
                 </div>
             {{else}}
                 <Cp::Empty @icon="users" @title={{t "cp.members.none-title"}} @text={{t "cp.members.none-text"}}>
-                    <button type="button" class="cp-btn is-primary" {{on "click" this.openAdd}}><FaIcon @icon="plus" /><span>{{t "cp.members.add-person"}}</span></button>
+                    {{#if this.canManage}}
+                        <button type="button" class="cp-btn is-primary" {{on "click" this.openAdd}}><FaIcon @icon="plus" /><span>{{t "cp.members.add-person"}}</span></button>
+                    {{/if}}
                 </Cp::Empty>
             {{/if}}
         {{else}}
@@ -99,17 +104,63 @@
 {{/if}}
 
 {{#if this.managing}}
-    <Cp::Sheet @title={{or this.managing.name this.managing.public_id}} @subtitle={{this.managing.email}} @onClose={{this.closeOne}}>
+    <Cp::Sheet @title={{or this.managing.name this.managing.public_id}} @subtitle={{this.managing.email}} @onClose={{this.closeOne}} data-test-cp-member-manage>
         <:default>
-        <dl class="cp-kv">
-            <div><dt>{{t "cp.members.role"}}</dt><dd>{{this.managingRole}}</dd></div>
-            <div><dt>{{t "cp.members.col-status"}}</dt><dd>{{this.managingStatus}}</dd></div>
-            {{#if this.managing.phone}}<div><dt>{{t "cp.members.phone"}}</dt><dd>{{this.managing.phone}}</dd></div>{{/if}}
-        </dl>
+        {{#if this.canManage}}
+            <div class="cp-stack is-tight" role="radiogroup" aria-label={{t "cp.members.role"}}>
+                <span class="cp-label">{{t "cp.members.role"}}</span>
+                {{#each this.roleOptions as |role|}}
+                    <button
+                        type="button"
+                        role="radio"
+                        class="cp-option"
+                        aria-checked={{if (eq role.value this.managing.role) "true" "false"}}
+                        disabled={{this.changeRole.isRunning}}
+                        {{on "click" (perform this.changeRole role.value)}}
+                        data-test-cp-member-role={{role.value}}
+                    >
+                        <span class="cp-radio"></span>
+                        <span class="cp-grow"><b>{{role.label}}</b><small>{{role.description}}</small></span>
+                    </button>
+                {{/each}}
+            </div>
+            <dl class="cp-kv">
+                <div><dt>{{t "cp.members.col-status"}}</dt><dd>{{this.managingStatus}}</dd></div>
+                {{#if this.managing.phone}}<div><dt>{{t "cp.members.phone"}}</dt><dd>{{this.managing.phone}}</dd></div>{{/if}}
+            </dl>
+            {{#if this.managing.email}}
+                <div class="cp-line is-wrap">
+                    <button type="button" class="cp-btn is-small" disabled={{this.resendLink.isRunning}} {{on "click" (perform this.resendLink)}} data-test-cp-member-resend>
+                        <FaIcon @icon="paper-plane" /><span>{{if this.managing.has_login (t "cp.members.resend") (t "cp.members.send-link")}}</span>
+                    </button>
+                </div>
+            {{/if}}
+            {{#if this.manageError}}<p class="is-error" role="alert">{{this.manageError}}</p>{{/if}}
+        {{else}}
+            <dl class="cp-kv">
+                <div><dt>{{t "cp.members.role"}}</dt><dd>{{this.managingRole}}</dd></div>
+                <div><dt>{{t "cp.members.col-status"}}</dt><dd>{{this.managingStatus}}</dd></div>
+                {{#if this.managing.phone}}<div><dt>{{t "cp.members.phone"}}</dt><dd>{{this.managing.phone}}</dd></div>{{/if}}
+            </dl>
+        {{/if}}
         </:default>
         <:footer>
-            <button type="button" class="cp-btn" {{on "click" (fn this.askRemove this.managing)}} data-test-cp-member-remove>{{t "cp.common.remove"}}</button>
+            {{#if this.canManage}}
+                <button type="button" class="cp-btn" {{on "click" (fn this.askRemove this.managing)}} data-test-cp-member-remove>{{t "cp.common.remove"}}</button>
+            {{/if}}
             <button type="button" class="cp-btn is-primary" {{on "click" this.closeOne}}>{{t "cp.common.done"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}
+
+{{#if this.existing}}
+    <Cp::Sheet @title={{t "cp.members.existing-title" name=this.existing.name}} @onClose={{this.cancelExisting}} data-test-cp-member-existing>
+        <:default>
+        <p>{{t "cp.members.existing-text" email=this.personnelEmail}}</p>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.cancelExisting}}>{{t "cp.common.cancel"}}</button>
+            <button type="button" class="cp-btn is-primary" disabled={{this.addPersonnel.isRunning}} {{on "click" this.confirmExisting}} data-test-cp-member-existing-add>{{t "cp.members.existing-add"}}</button>
         </:footer>
     </Cp::Sheet>
 {{/if}}

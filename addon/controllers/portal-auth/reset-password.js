@@ -24,11 +24,19 @@ export default class PortalAuthResetPasswordController extends Controller {
     @tracked codeError = null;
     @tracked error = null;
 
-    queryParams = ['code'];
+    /** The email, when the page opened from "I have a code" with no link. */
+    @tracked email;
+
+    queryParams = ['code', 'email'];
+
+    /** No link: the email and the code are typed. */
+    get byCode() {
+        return Boolean(this.model?.byCode);
+    }
 
     /** The code came with the link: no need to type it. */
     get asksForCode() {
-        return !this.codeFromLink || Boolean(this.codeError);
+        return this.byCode || !this.codeFromLink || Boolean(this.codeError);
     }
 
     get codeFromLink() {
@@ -74,10 +82,17 @@ export default class PortalAuthResetPasswordController extends Controller {
         this.codeError = null;
 
         try {
-            yield this.fetch.post('auth/reset-password', { link: id, code, password, password_confirmation: password });
+            if (this.byCode) {
+                yield this.fetch.post('auth/reset-password-with-code', { email: this.email, code, password }, { namespace: 'customer-portal/int/v1' });
+            } else {
+                yield this.fetch.post('auth/reset-password', { link: id, code, password, password_confirmation: password });
+            }
         } catch (error) {
             const message = String(error?.message ?? '');
-            if (/code/i.test(message)) {
+            if (this.byCode && /expired/i.test(message)) {
+                this.codeError = this.intl.t('cp.auth.code.expired');
+                this.typedCode = true;
+            } else if (/code/i.test(message)) {
                 this.codeError = this.intl.t('cp.auth.reset.wrong-code');
                 this.typedCode = true;
             } else if (/expired|invalid link|not found/i.test(message)) {

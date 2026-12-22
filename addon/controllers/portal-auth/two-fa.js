@@ -51,6 +51,9 @@ export default class PortalAuthTwoFaController extends Controller {
     /** The customer signs in with an authenticator app: they may ask for a code instead. */
     @tracked startedWithApp = false;
 
+    /** Where a code can go, from the server: `[{ method, to }]`, `to` already masked. */
+    @tracked channels = [];
+
     queryParams = ['token', 'clientToken'];
 
     get isSms() {
@@ -59,6 +62,8 @@ export default class PortalAuthTwoFaController extends Controller {
 
     /** Where the code went, with most of it hidden: m•••@example.com, •••• 4417. */
     get maskedIdentity() {
+        const channel = this.channels.find((item) => item.method === this.method);
+        if (channel?.to) return channel.to;
         const identity = String(this.identity ?? '');
         if (identity.includes('@')) {
             const [name, domain] = identity.split('@');
@@ -82,6 +87,15 @@ export default class PortalAuthTwoFaController extends Controller {
         return this.verifyCode.perform();
     }
 
+    /** The ways to get a code other than the one in use. */
+    get otherWays() {
+        return this.channels.filter((item) => item.method !== this.method && (item.method !== 'authenticator_app' || this.startedWithApp));
+    }
+
+    get hasOtherWays() {
+        return this.otherWays.length > 0;
+    }
+
     @action chooseAnotherWay() {
         this.isChoosing = true;
     }
@@ -99,6 +113,15 @@ export default class PortalAuthTwoFaController extends Controller {
     @action sendCodeInstead() {
         this.isChoosing = false;
         return this.resendCode.perform();
+    }
+
+    /** Sends the code by email or text, as the customer picked. */
+    @action sendCodeBy(method) {
+        this.isChoosing = false;
+        if (method === 'authenticator_app') {
+            return this.useAuthenticatorApp();
+        }
+        return this.resendCode.perform(method);
     }
 
     get isAuthenticatorApp() {
@@ -161,12 +184,19 @@ export default class PortalAuthTwoFaController extends Controller {
         }
     }
 
-    @task({ drop: true }) *resendCode() {
+    @task({ drop: true }) *resendCode(by) {
         this.countdownReady = false;
 
         try {
             const { identity, token } = this;
-            const { clientToken, method } = yield this.fetch.post('two-fa/resend', { identity, token }, { namespace: CUSTOMER_PORTAL_NAMESPACE });
+            // From a click the argument is the event: only a picked channel is sent.
+            const chosen = ['email', 'sms'].includes(by) ? by : this.isAuthenticatorApp ? undefined : this.method;
+            const { clientToken, method, channels } = yield this.fetch.post(
+                'two-fa/resend',
+                { identity, token, method: ['email', 'sms'].includes(chosen) ? chosen : undefined },
+                { namespace: CUSTOMER_PORTAL_NAMESPACE }
+            );
+            if (Array.isArray(channels)) this.channels = channels;
 
             if (!clientToken) {
                 throw new Error('No code was sent.');
@@ -177,7 +207,7 @@ export default class PortalAuthTwoFaController extends Controller {
             this.clientToken = clientToken;
             this.verificationCode = '';
             this.error = null;
-            this.session.store.persist({ identity, token, clientToken, method: this.method });
+            this.session.store.persist({ identity, token, clientToken, method: this.method, channels: this.channels });
             this.twoFactorSessionExpiresAfter = this.getExpirationDateFromClientToken(clientToken);
             this.countdownReady = true;
             this.isCodeExpired = false;

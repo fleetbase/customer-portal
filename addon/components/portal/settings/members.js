@@ -8,8 +8,9 @@ import errorText from '../../../utils/error-text';
 const NAMESPACE = 'customer-portal/int/v1';
 
 /**
- * The people of a company account. Anyone in the company can add and remove
- * people today; whether only admins may is not decided yet.
+ * The people of a company account. Everyone in the company sees them; only its
+ * admins add, remove, change roles and resend links (the server checks too).
+ * Adding an email that already has an account asks first.
  */
 export default class PortalSettingsMembersComponent extends Component {
     @service customerSession;
@@ -29,6 +30,11 @@ export default class PortalSettingsMembersComponent extends Component {
     @tracked personnelRole = 'member';
     @tracked createLogin = true;
     @tracked emailError = null;
+    @tracked canManage = false;
+    @tracked meUuid = null;
+    /** `{ name }` while asking whether to add someone who already has an account. */
+    @tracked existing = null;
+    @tracked manageError = null;
 
     constructor() {
         super(...arguments);
@@ -64,6 +70,7 @@ export default class PortalSettingsMembersComponent extends Component {
             return {
                 personnel,
                 name: personnel.name ?? personnel.public_id,
+                isMe: Boolean(this.meUuid && personnel.contact_uuid === this.meUuid),
                 email: personnel.email,
                 roleLabel: this.roleLabel(personnel.role),
                 statusLabel,
@@ -89,6 +96,8 @@ export default class PortalSettingsMembersComponent extends Component {
         try {
             const response = yield this.fetch.get('account/personnels', {}, { namespace: NAMESPACE });
             this.personnels = response?.personnels ?? [];
+            this.canManage = Boolean(response?.can_manage);
+            this.meUuid = response?.me ?? null;
             this.loadError = false;
         } catch {
             this.personnels = [];
@@ -127,32 +136,88 @@ export default class PortalSettingsMembersComponent extends Component {
         this.adding = false;
     }
 
-    @task *addPersonnel(event) {
-        event?.preventDefault();
+    @task *addPersonnel(event, confirm = false) {
+        event?.preventDefault?.();
         if (!this.canAddPersonnel) return;
         try {
             const response = yield this.fetch.post(
                 'account/personnels',
-                { name: this.personnelName, email: this.personnelEmail, phone: this.personnelPhone, role: this.personnelRole, create_login: this.createLogin },
-                { namespace: NAMESPACE }
+                {
+                    name: this.personnelName,
+                    email: this.personnelEmail,
+                    phone: this.personnelPhone,
+                    role: this.personnelRole,
+                    create_login: this.createLogin,
+                    confirm,
+                },
+                { namespace: NAMESPACE, rawError: true }
             );
             const personnel = response?.personnel;
             if (personnel) {
                 this.personnels = [...this.personnels.filter((item) => item.contact_uuid !== personnel.contact_uuid), personnel];
             }
             this.adding = false;
+            this.existing = null;
             this.notifications.success(this.createLogin ? this.intl.t('cp.members.added-invited', { name: this.personnelName }) : this.intl.t('cp.members.added'));
         } catch (error) {
+            if (error?.needs_confirmation) {
+                this.existing = { name: error.name || this.personnelName };
+                return;
+            }
+            this.existing = null;
             this.emailError = errorText(error, this.intl.t('cp.members.add-failed'));
         }
     }
 
+    @action confirmExisting() {
+        return this.addPersonnel.perform(null, true);
+    }
+
+    @action cancelExisting() {
+        this.existing = null;
+    }
+
     @action openOne(personnel) {
+        this.manageError = null;
         this.managing = personnel;
     }
 
     @action closeOne() {
         this.managing = null;
+    }
+
+    personnelKey(personnel) {
+        return personnel.id ?? personnel.public_id ?? personnel.uuid;
+    }
+
+    replacePersonnel(personnel) {
+        this.personnels = this.personnels.map((item) => (item.contact_uuid === personnel.contact_uuid ? personnel : item));
+        if (this.managing?.contact_uuid === personnel.contact_uuid) this.managing = personnel;
+    }
+
+    @task *changeRole(role) {
+        const personnel = this.managing;
+        if (!personnel || personnel.role === role) return;
+        this.manageError = null;
+        try {
+            const response = yield this.fetch.patch(`account/personnels/${this.personnelKey(personnel)}`, { role }, { namespace: NAMESPACE });
+            if (response?.personnel) this.replacePersonnel(response.personnel);
+            this.notifications.success(this.intl.t('cp.members.role-changed', { name: personnel.name, role: this.roleLabel(role) }));
+        } catch (error) {
+            this.manageError = errorText(error, this.intl.t('cp.members.role-failed'));
+        }
+    }
+
+    @task *resendLink() {
+        const personnel = this.managing;
+        if (!personnel) return;
+        this.manageError = null;
+        try {
+            yield this.fetch.post(`account/personnels/${this.personnelKey(personnel)}/resend`, {}, { namespace: NAMESPACE });
+            this.notifications.success(this.intl.t('cp.members.resent', { email: personnel.email }));
+        } catch (error) {
+            this.manageError = errorText(error, this.intl.t('cp.members.resend-failed'));
+        }
     }
 
     @action askRemove(personnel) {
@@ -167,12 +232,13 @@ export default class PortalSettingsMembersComponent extends Component {
     @task *removePersonnel() {
         const personnel = this.removing;
         try {
-            yield this.fetch.delete(`account/personnels/${personnel.id ?? personnel.public_id ?? personnel.uuid}`, {}, { namespace: NAMESPACE });
+            yield this.fetch.delete(`account/personnels/${this.personnelKey(personnel)}`, {}, { namespace: NAMESPACE });
             this.personnels = this.personnels.filter((item) => item !== personnel);
             this.removing = null;
             this.notifications.success(this.intl.t('cp.members.removed'));
         } catch (error) {
-            this.notifications.serverError(error);
+            this.removing = null;
+            this.notifications.error(errorText(error, this.intl.t('cp.members.remove-failed')));
         }
     }
 

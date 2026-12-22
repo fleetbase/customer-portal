@@ -78,6 +78,11 @@ export default class CpSettingsPlaceSheetComponent extends Component {
         this.data = { ...this.data, phone };
     }
 
+    /** The pin was dragged, or the map tapped: those are the place's coordinates now. */
+    @action movePin(pin, [latitude, longitude]) {
+        this.data = { ...this.data, latitude: String(latitude), longitude: String(longitude) };
+    }
+
     @action toggleCoordinates() {
         this.showCoordinates = !this.showCoordinates;
     }

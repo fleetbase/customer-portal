@@ -16,6 +16,8 @@ const SINGAPORE = [1.3521, 103.8198];
  * - `@padding`: `[top, right, bottom, left]` pixels the map keeps clear when it
  *   fits the stops in, for a panel or a card drawn over it
  * - `@interactive`: drag and zoom (off by default: a phone scrolls the page instead)
+ * - `@onPinMove(pin, [lat, lng])`: pins can be dragged, and a tap on the map moves
+ *   the first pin there (or places one when there is none); the view then stays put
  */
 export default class CpMapComponent extends Component {
     map = null;
@@ -46,6 +48,9 @@ export default class CpMapComponent extends Component {
         this.tiles = createThemedTileLayer(L, this.tileSource, {});
         this.tiles.addTo(this.map);
         this.layers = L.layerGroup().addTo(this.map);
+        if (typeof this.args.onPinMove === 'function') {
+            this.map.on('click', (event) => this.movePin((this.args.pins ?? [])[0] ?? null, event.latlng));
+        }
         this.stopWatching = onConsoleThemeChange(() => {
             this.tiles?.setSource?.(this.tileSource);
             this.draw();
@@ -87,7 +92,11 @@ export default class CpMapComponent extends Component {
                 iconSize: [30, 30],
                 iconAnchor: [15, 15],
             });
-            const marker = L.marker(pin.coordinates, { icon, title: pin.title ?? '', keyboard: false }).addTo(this.layers);
+            const draggable = typeof this.args.onPinMove === 'function';
+            const marker = L.marker(pin.coordinates, { icon, title: pin.title ?? '', keyboard: false, draggable }).addTo(this.layers);
+            if (draggable) {
+                marker.on('dragend', () => this.movePin(pin, marker.getLatLng()));
+            }
             if (typeof this.args.onPinClick === 'function') {
                 marker.on('click', () => this.args.onPinClick(pin));
             }
@@ -103,7 +112,18 @@ export default class CpMapComponent extends Component {
             L.marker(this.args.driver, { icon, keyboard: false, zIndexOffset: 500 }).addTo(this.layers);
         }
 
+        if (this.keepView) {
+            this.keepView = false;
+            return;
+        }
         this.fit();
+    }
+
+    /** A pin moved by hand: the map keeps its view so the pin stays under the finger. */
+    movePin(pin, latlng) {
+        if (!latlng) return;
+        this.keepView = true;
+        this.args.onPinMove(pin, [Number(latlng.lat.toFixed(7)), Number(latlng.lng.toFixed(7))]);
     }
 
     fit() {

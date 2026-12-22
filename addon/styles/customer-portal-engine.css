@@ -1925,6 +1925,53 @@ body[data-theme='dark'] .cp .leaflet-bar a {
     }
 }
 
+/* The courier's own logo and name in place of Fleetbase's, once the portal's address is known. */
+.cp-auth.has-courier .fb-auth-brand {
+    display: none;
+}
+
+.cp-auth-courier {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.cp-auth-courier-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+.cp-auth-courier-tile {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #0f766e;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.cp-auth-courier-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fb-text-muted);
+}
+
+/* "I have a code" is a link drawn as the neutral button. */
+.fb-auth-shell .fb-auth-card a.cp-auth-secondary.cp-auth-secondary {
+    border: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
 /* Orders: the list, the map view and one order. */
 
 .cp-orders-search .cp-input {
@@ -2382,6 +2429,28 @@ body[data-theme='dark'] .cp .leaflet-bar a {
     .cp-od-eta {
         font-size: 28px;
     }
+}
+
+.cp-od-invoice {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.cp-od-invoice small {
+    display: block;
+}
+
+.cp-od-invoice:hover {
+    border-color: var(--fb-accent);
+}
+
+.cp-od-invoice > .cp-grow {
+    flex: 1;
+    min-width: 0;
 }
 
 /* New order, one question at a time (board NewOrder-A). A phone gets the whole screen
@@ -2960,6 +3029,89 @@ body[data-theme='dark'] .cp .leaflet-bar a {
     }
 }
 
+/* Files on tickets and replies */
+.cp-reply > .cp-line {
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.cp-reply .cp-attach {
+    display: contents;
+}
+
+.cp-reply .cp-attach-list {
+    order: -1;
+    flex-basis: 100%;
+}
+
+.cp-reply .cp-attach-btn {
+    height: 46px;
+}
+
+.cp-attach {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.cp-attach-btn {
+    cursor: pointer;
+}
+
+.cp-attach-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cp-attach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 240px;
+    min-height: 32px;
+    border: 1px solid var(--fb-border);
+    border-radius: 999px;
+    background: var(--fb-surface);
+    padding: 0 6px 0 11px;
+    font-size: 13px;
+}
+
+.cp-attach-chip.is-busy {
+    padding-right: 11px;
+    color: var(--fb-muted);
+}
+
+.cp-attach-remove {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--fb-muted);
+}
+
+.cp-attach-remove:hover {
+    background: var(--fb-subtle);
+    color: inherit;
+}
+
+.cp-attach-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cp-msg .cp-msg-file + .cp-msg-file {
+    margin-top: 4px;
+}
+
 /* Address book, notifications, account, members, and the courier's settings page in the console. */
 
 .cp-sr-text {
@@ -3098,90 +3250,76 @@ body[data-theme='dark'] .cp .leaflet-bar a {
     font-size: 13px;
 }
 
-/* The courier's settings page, inside the console's Settings window */
-.cp-admin {
+.cp-place-pin .leaflet-marker-draggable {
+    cursor: grab;
+}
+
+/* The courier's customer portal settings in the console: console settings parts, plus the address field and logo. */
+.cp-admin-url {
     display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-    background: var(--fb-canvas-bg);
-    color: var(--fb-text);
-    font-family: Inter, system-ui, sans-serif;
-    font-size: 14px;
-    line-height: 1.45;
+    align-items: stretch;
+    width: 100%;
+    height: 34px;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
 }
 
-.cp-admin * {
-    box-sizing: border-box;
+.cp-admin-url:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 3px var(--fb-info-subtle);
 }
 
-.cp-admin h1,
-.cp-admin h2,
-.cp-admin p {
-    margin: 0;
+.cp-admin-url.is-invalid {
+    border-color: var(--fb-critical);
 }
 
-.cp-admin button {
-    cursor: pointer;
-    font: inherit;
-}
-
-.cp-admin a {
-    text-decoration: none;
-}
-
-.cp-admin :focus-visible {
-    outline: 2px solid var(--fb-focus);
-    outline-offset: 2px;
-}
-
-.cp-admin-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 18px 16px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.cp-admin-body > * {
-    flex: none;
-}
-
-.cp-admin-bar {
-    flex: none;
-    display: flex;
+.cp-admin-url-prefix {
+    display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    background: var(--fb-surface);
-    border-top: 1px solid var(--fb-border);
-}
-
-.cp-admin-extension:empty {
-    display: none;
-}
-
-.cp-url-prefix {
+    padding: 0 10px;
+    border-right: 1px solid var(--fb-border);
+    background-color: var(--fb-neutral-subtle);
+    color: var(--fb-muted);
+    font-size: 12.5px;
     white-space: nowrap;
-    font-size: 13.5px;
 }
 
-.cp-url-input input {
-    min-width: 6em;
+.cp-admin-url-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    outline: none;
 }
 
-@media (width >= 768px) {
-    .cp-admin-body {
-        padding: 24px 28px;
-    }
+.cp-admin-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
 
-    .cp-admin-bar {
-        padding: 12px 28px;
-    }
+.cp-admin-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border-radius: 7px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-size: 11px;
+    font-weight: 700;
+}
 
-    .cp-admin .cp-head h1 {
-        font-size: 24px;
-    }
+.cp-admin-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }

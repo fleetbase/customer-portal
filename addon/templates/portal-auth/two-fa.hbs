@@ -3,14 +3,25 @@
         <h1 class="fb-auth-title">{{t "cp.auth.two-fa.another-way-title"}}</h1>
     </div>
     <div class="fb-auth-options">
-        <button type="button" class="fb-auth-option" disabled={{this.isBusy}} {{on "click" this.useAuthenticatorApp}} data-test-cp-two-fa-app>
-            <FaIcon @icon="shield-halved" aria-hidden="true" />
-            <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.app"}}</strong><span>{{t "cp.auth.two-fa.app-hint"}}</span></span>
-        </button>
-        <button type="button" class="fb-auth-option" disabled={{this.isBusy}} {{on "click" this.sendCodeInstead}} data-test-cp-two-fa-send>
-            <FaIcon @icon="envelope" aria-hidden="true" />
-            <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.send-instead"}}</strong><span>{{t "cp.auth.two-fa.send-hint"}}</span></span>
-        </button>
+        {{#each this.otherWays as |way|}}
+            <button type="button" class="fb-auth-option" disabled={{this.isBusy}} {{on "click" (fn this.sendCodeBy way.method)}} data-test-cp-two-fa-way={{way.method}}>
+                {{#if (eq way.method "sms")}}
+                    <FaIcon @icon="mobile-screen" aria-hidden="true" />
+                    <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.by-sms"}}</strong><span>{{way.to}}</span></span>
+                {{else if (eq way.method "email")}}
+                    <FaIcon @icon="envelope" aria-hidden="true" />
+                    <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.by-email"}}</strong><span>{{way.to}}</span></span>
+                {{else}}
+                    <FaIcon @icon="shield-halved" aria-hidden="true" />
+                    <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.app"}}</strong><span>{{t "cp.auth.two-fa.app-hint"}}</span></span>
+                {{/if}}
+            </button>
+        {{else}}
+            <button type="button" class="fb-auth-option" disabled={{this.isBusy}} {{on "click" this.sendCodeInstead}} data-test-cp-two-fa-send>
+                <FaIcon @icon="envelope" aria-hidden="true" />
+                <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.send-instead"}}</strong><span>{{t "cp.auth.two-fa.send-hint"}}</span></span>
+            </button>
+        {{/each}}
     </div>
     <div class="fb-auth-links">
         <button type="button" class="fb-auth-link" {{on "click" this.closeChoosing}}>{{t "cp.common.back"}}</button>
@@ -71,7 +82,7 @@
         {{#unless this.isAuthenticatorApp}}
             <button type="button" class="fb-auth-link" disabled={{this.isBusy}} {{on "click" (perform this.resendCode)}} data-test-cp-two-fa-resend>{{t "cp.auth.code.send-new"}}</button>
         {{/unless}}
-        {{#if this.startedWithApp}}
+        {{#if (or this.startedWithApp this.hasOtherWays)}}
             <button type="button" class="fb-auth-link" disabled={{this.isBusy}} {{on "click" this.chooseAnotherWay}} data-test-cp-two-fa-another-way>{{t
                     "cp.auth.two-fa.another-way"
                 }}</button>

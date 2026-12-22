@@ -1,123 +1,99 @@
-<div class="cp-admin" data-test-cp-admin>
-    <div class="cp-admin-body">
-        <div class="cp-head">
-            <div class="cp-grow">
-                <h1>{{t "cp.admin.title"}}</h1>
-                <p>{{t "cp.admin.subtitle"}}</p>
-            </div>
+{{! The courier's customer portal settings, drawn with the console's own settings page parts. The page reports its own changes to the window's settings bar through Settings::Draft, so its fields are left out of the bar's own count. }}
+<Settings::Page @isLoading={{this.getConfig.isRunning}} @loadingLabel={{t "cp.admin.loading"}} class="cp-admin-page" data-settings-ignore data-test-cp-admin ...attributes>
+    {{#if this.loadFailed}}
+        <div class="fb-settings-notice is-danger" role="alert">
+            <FaIcon @icon="triangle-exclamation" />
+            <span class="fb-settings-notice-text">{{t "cp.admin.load-error"}}</span>
+            <Button @size="xs" @text={{t "cp.common.try-again"}} @onClick={{perform this.getConfig}} />
         </div>
+    {{else}}
+        <Settings::Section @title={{t "cp.admin.address"}} @tip={{t "cp.admin.address-tip"}} data-test-cp-admin-address>
+            <Settings::Row @label={{t "cp.admin.address-label"}} @sub={{this.slugStatus}} @for="cp-admin-slug" @stacked={{true}}>
+                <CustomerPortalUrlInput
+                    @id="cp-admin-slug"
+                    @value={{this.accessUrlSlug}}
+                    @invalid={{this.slugError}}
+                    @placeholder={{t "cp.admin.address-placeholder"}}
+                    @onChange={{perform this.setAccessUrlSlug}}
+                    @disabled={{this.saveConfig.isRunning}}
+                />
+            </Settings::Row>
+            <Settings::Row @label={{t "cp.admin.share"}} @sub={{t "cp.admin.share-sub"}}>
+                <Button @size="xs" @icon="copy" @text={{t "cp.admin.copy-link"}} @disabled={{not this.accessUrlSlug}} @onClick={{this.copyLink}} />
+                <Button @size="xs" @icon="arrow-up-right-from-square" @text={{t "cp.admin.open-portal"}} @disabled={{not this.accessUrlSlug}} @onClick={{this.openPortal}} />
+            </Settings::Row>
+        </Settings::Section>
 
-        {{#if this.getConfig.isRunning}}
-            <Cp::Skel @rows={{5}} />
-        {{else if this.loadFailed}}
-            <Cp::Note @tone="critical" @title={{t "cp.admin.load-error"}}>
-                <button type="button" class="cp-link" {{on "click" (perform this.getConfig)}}>{{t "cp.common.try-again"}}</button>
-            </Cp::Note>
-        {{else}}
-            <div class="cp-two is-even">
-                <div class="cp-stack is-loose">
-                    <section class="cp-card" aria-labelledby="cp-admin-address">
-                        <h2 id="cp-admin-address">{{t "cp.admin.address"}}</h2>
-                        <div class="cp-field">
-                            <label for="cp-admin-slug">{{t "cp.admin.address-label"}}</label>
-                            <CustomerPortalUrlInput
-                                @id="cp-admin-slug"
-                                @value={{this.accessUrlSlug}}
-                                @invalid={{this.slugError}}
-                                @placeholder={{t "cp.admin.address-placeholder"}}
-                                @onChange={{perform this.setAccessUrlSlug}}
-                                @disabled={{this.saveConfig.isRunning}}
-                            />
-                            {{#if this.setAccessUrlSlug.isRunning}}
-                                <small>{{t "cp.admin.checking"}}</small>
-                            {{else if this.slugError}}
-                                <small class="is-error" role="alert">{{this.slugError}}</small>
-                            {{else if this.accessUrlSlug}}
-                                <small>{{t "cp.admin.address-free"}}</small>
-                            {{/if}}
-                        </div>
-                        <div class="cp-line is-wrap">
-                            <button type="button" class="cp-btn is-small" disabled={{not this.accessUrlSlug}} {{on "click" this.copyLink}}><FaIcon @icon="copy" /><span>{{t "cp.admin.copy-link"}}</span></button>
-                            <a class="cp-btn is-small" href={{this.portalUrl}} target="_blank" rel="noopener noreferrer"><FaIcon @icon="arrow-up-right-from-square" /><span>{{t "cp.admin.open-portal"}}</span></a>
-                        </div>
-                    </section>
-
-                    <section class="cp-card" aria-labelledby="cp-admin-payment">
-                        <h2 id="cp-admin-payment">{{t "cp.admin.payment"}}</h2>
-                        <Cp::Toggle @label={{t "cp.admin.pay-by-card"}} @help={{t "cp.admin.pay-by-card-help"}} @checked={{this.paymentsEnabled}} @onChange={{this.togglePayments}} />
-                        {{#if (not this.isStripeEnabled)}}
-                            <Cp::Note @tone="warn" @title={{t "cp.admin.stripe-missing"}} @text={{t "cp.admin.stripe-missing-text"}} />
-                        {{else if (not this.paymentsOnboardCompleted)}}
-                            <Cp::Note @tone="warn" @title={{t "cp.admin.stripe-setup"}} @text={{t "cp.admin.stripe-setup-text"}}>
-                                <button type="button" class="cp-link" {{on "click" this.finishStripe}}>{{t "cp.admin.finish-setup"}}</button>
-                            </Cp::Note>
-                        {{else}}
-                            <Cp::Note @tone="ok" @title={{t "cp.admin.stripe-ready"}} />
-                        {{/if}}
-                    </section>
-
-                    <section class="cp-card" aria-labelledby="cp-admin-look">
-                        <h2 id="cp-admin-look">{{t "cp.admin.look"}}</h2>
-                        <div class="cp-line">
-                            <span class="cp-logo is-large" aria-hidden="true">{{#if this.brandLogo}}<img src={{this.brandLogo}} alt="" />{{else}}{{this.brandInitials}}{{/if}}</span>
-                            <span class="cp-grow"><b class="cp-block">{{t "cp.admin.look-title"}}</b><small class="cp-muted cp-block">{{t "cp.admin.look-text"}}</small></span>
-                            <button type="button" class="cp-btn is-small" {{on "click" this.openOrganization}}>{{t "cp.admin.change"}}</button>
-                        </div>
-                    </section>
+        <Settings::Section @title={{t "cp.admin.order-types"}} @tip={{t "cp.admin.order-types-help"}} @count={{this.enabledOrderConfigIds.length}} data-test-cp-admin-orders>
+            {{#each this.orderRows as |row|}}
+                <Settings::Row @label={{row.label}} @sub={{row.help}}>
+                    <Toggle @isToggled={{row.on}} @onToggle={{fn this.toggleOrderConfig row.record}} aria-label={{row.label}} />
+                </Settings::Row>
+            {{else}}
+                <Settings::Row @label={{t "cp.admin.no-order-types"}} @sub={{t "cp.admin.no-order-types-sub"}} />
+            {{/each}}
+            {{#if (and this.orderConfigs.length (not this.enabledOrderConfigIds.length))}}
+                <div class="fb-settings-row">
+                    <div class="fb-settings-notice is-warning">
+                        <FaIcon @icon="triangle-exclamation" />
+                        <span class="fb-settings-notice-text"><strong>{{t "cp.admin.no-ordering"}}</strong> {{t "cp.admin.no-ordering-text"}}</span>
+                    </div>
                 </div>
-
-                <div class="cp-stack is-loose">
-                    <section class="cp-card" aria-labelledby="cp-admin-orders">
-                        <h2 id="cp-admin-orders">{{t "cp.admin.order-types"}}</h2>
-                        <p class="cp-muted">{{t "cp.admin.order-types-help"}}</p>
-                        {{#if this.orderConfigs.length}}
-                            <div>
-                                {{#each this.orderRows as |row|}}
-                                    <Cp::Toggle @label={{row.label}} @help={{row.help}} @checked={{row.on}} @onChange={{fn this.toggleOrderConfig row.record}} />
-                                {{/each}}
-                            </div>
-                            {{#unless this.enabledOrderConfigIds.length}}
-                                <Cp::Note @tone="warn" @title={{t "cp.admin.no-ordering"}} @text={{t "cp.admin.no-ordering-text"}} />
-                            {{/unless}}
-                        {{else}}
-                            <Cp::Note @tone="warn" @title={{t "cp.admin.no-order-types"}} />
-                        {{/if}}
-                    </section>
-
-                    <section class="cp-card" aria-labelledby="cp-admin-quotes">
-                        <h2 id="cp-admin-quotes">{{t "cp.admin.quotes"}}</h2>
-                        <p class="cp-muted">{{t "cp.admin.quotes-help"}}</p>
-                        {{#if this.serviceRates.length}}
-                            <div>
-                                {{#each this.rateRows as |row|}}
-                                    <Cp::Toggle @label={{row.label}} @help={{row.help}} @checked={{row.on}} @onChange={{fn this.toggleServiceRate row.record}} />
-                                {{/each}}
-                            </div>
-                        {{else}}
-                            <Cp::Note @tone="warn" @title={{t "cp.admin.no-quotes"}} />
-                        {{/if}}
-                    </section>
-
-                    <RegistryYield @registry="customer-portal:admin-settings" as |Component|>
-                        <section class="cp-card cp-admin-extension">
-                            <Component @context={{this}} />
-                        </section>
-                    </RegistryYield>
-                </div>
-            </div>
-        {{/if}}
-    </div>
-
-    <div class="cp-admin-bar">
-        <span class="cp-grow cp-muted" role="status">
-            {{#if this.changeCount}}
-                {{t "cp.admin.unsaved" count=this.changeCount}}
-            {{else if this.savedAt}}
-                {{t "cp.admin.saved-now"}}
             {{/if}}
-        </span>
-        <button type="button" class="cp-btn is-primary" disabled={{this.saveDisabled}} {{on "click" (perform this.saveConfig)}} data-test-cp-admin-save>
-            {{if this.saveConfig.isRunning (t "cp.admin.saving") (t "cp.common.save")}}
-        </button>
-    </div>
-</div>
+        </Settings::Section>
+
+        <Settings::Section @title={{t "cp.admin.quotes"}} @tip={{t "cp.admin.quotes-help"}} @count={{this.enabledServiceRateIds.length}} data-test-cp-admin-quotes>
+            {{#each this.rateRows as |row|}}
+                <Settings::Row @label={{row.label}} @sub={{row.help}}>
+                    <Toggle @isToggled={{row.on}} @onToggle={{fn this.toggleServiceRate row.record}} aria-label={{row.label}} />
+                </Settings::Row>
+            {{else}}
+                <Settings::Row @label={{t "cp.admin.no-quotes"}} @sub={{t "cp.admin.no-quotes-sub"}} />
+            {{/each}}
+        </Settings::Section>
+
+        <Settings::Section @title={{t "cp.admin.payment"}} data-test-cp-admin-payment>
+            <Settings::Row @label={{t "cp.admin.pay-by-card"}} @sub={{t "cp.admin.pay-by-card-help"}}>
+                <Toggle @isToggled={{this.paymentsEnabled}} @onToggle={{this.togglePayments}} @disabled={{not this.canTakeCards}} aria-label={{t "cp.admin.pay-by-card"}} />
+            </Settings::Row>
+            <div class="fb-settings-row">
+                {{#if (not this.isStripeEnabled)}}
+                    <div class="fb-settings-notice is-warning">
+                        <FaIcon @icon="triangle-exclamation" />
+                        <span class="fb-settings-notice-text"><strong>{{t "cp.admin.stripe-missing"}}</strong> {{t "cp.admin.stripe-missing-text"}}</span>
+                    </div>
+                {{else if (not this.paymentsOnboardCompleted)}}
+                    <div class="fb-settings-notice is-warning">
+                        <FaIcon @icon="triangle-exclamation" />
+                        <span class="fb-settings-notice-text"><strong>{{t "cp.admin.stripe-setup"}}</strong> {{t "cp.admin.stripe-setup-text"}}</span>
+                        <Button @size="xs" @text={{t "cp.admin.finish-setup"}} @onClick={{this.finishStripe}} />
+                    </div>
+                {{else}}
+                    <div class="fb-settings-notice">
+                        <FaIcon @icon="circle-check" />
+                        <span class="fb-settings-notice-text">{{t "cp.admin.stripe-ready"}}</span>
+                    </div>
+                {{/if}}
+            </div>
+        </Settings::Section>
+
+        <Settings::Section @title={{t "cp.admin.look"}} data-test-cp-admin-look>
+            <Settings::Row @sub={{t "cp.admin.look-text"}}>
+                <:label>
+                    <span class="cp-admin-brand">
+                        <span class="cp-admin-logo" aria-hidden="true">{{#if this.brandLogo}}<img src={{this.brandLogo}} alt="" />{{else}}{{this.brandInitials}}{{/if}}</span>
+                        <span>{{or this.brandName (t "cp.admin.look-title")}}</span>
+                    </span>
+                </:label>
+                <:default>
+                    <Button @size="xs" @text={{t "cp.admin.change"}} @onClick={{this.openOrganization}} />
+                </:default>
+            </Settings::Row>
+        </Settings::Section>
+
+        <RegistryYield @registry="customer-portal:admin-settings" as |Component|>
+            <Component @context={{this}} />
+        </RegistryYield>
+    {{/if}}
+</Settings::Page>
+<Settings::Draft @changes={{this.changes}} @onSave={{perform this.saveConfig}} @onDiscard={{this.discard}} data-test-cp-admin-draft />
