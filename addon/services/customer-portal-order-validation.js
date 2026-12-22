@@ -2,7 +2,7 @@ import Service from '@ember/service';
 
 export default class CustomerPortalOrderValidationService extends Service {
     canCreate(draft) {
-        return this.canQuote(draft);
+        return this.canQuote(draft) && draft.customFields?.isValidRequired !== false;
     }
 
     canQuote(draft) {

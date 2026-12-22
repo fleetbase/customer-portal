@@ -68,6 +68,19 @@ class PortalOrderService
         return OrderConfig::where('company_uuid', session('company'))->first();
     }
 
+    /**
+     * The submitted custom field values that belong to the order's type; anything else a
+     * customer sends is left out.
+     */
+    public function customFieldValuesForConfig(array $values, array $customFieldUuids): array
+    {
+        return collect($values)
+            ->filter(fn ($value) => is_array($value) && in_array(data_get($value, 'custom_field_uuid'), $customFieldUuids, true))
+            ->map(fn (array $value) => array_intersect_key($value, array_flip(['custom_field_uuid', 'value', 'value_type'])))
+            ->values()
+            ->all();
+    }
+
     public function buildPayloadFromInput(array $payloadInput, array $context): Payload
     {
         $payload   = new Payload();

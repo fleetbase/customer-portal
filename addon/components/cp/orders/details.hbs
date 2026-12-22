@@ -1,0 +1,319 @@
+<div class="cp-od" data-test-cp-order-details>
+    <div class="cp-od-map">
+        <Cp::Map @pins={{this.pins}} @route={{this.road}} @driver={{this.driver}} @interactive={{true}} @padding={{array 70 40 50 40}} />
+        <div class="cp-od-top">
+            <LinkTo @route="portal.orders.index" class="cp-icon-btn is-chrome" aria-label={{t "cp.orders.d.back"}}><FaIcon @icon="chevron-left" /></LinkTo>
+            <button type="button" class="cp-icon-btn is-chrome" aria-label={{t "cp.orders.d.centre"}} {{on "click" this.centreMap}}><FaIcon @icon="crosshairs" /></button>
+        </div>
+    </div>
+
+    <div class="cp-od-panel">
+        <div class="cp-stack cp-od-status">
+            <span class="cp-line">
+                {{#if this.live}}
+                    <span class="cp-live">{{t "cp.orders.d.live"}}</span>
+                {{else}}
+                    <span class="cp-tag {{if this.statusTone (concat 'is-' this.statusTone)}}">{{this.statusLabel}}</span>
+                {{/if}}
+            </span>
+            <h1 class="cp-od-eta" data-test-cp-order-headline>{{this.headline}}</h1>
+            <p class="cp-muted">{{this.subline}}</p>
+        </div>
+
+        {{#if this.showSteps}}
+            <ol class="cp-od-steps" aria-label={{t "cp.orders.d.progress"}}>
+                {{#each this.steps as |step|}}
+                    <li class={{step.className}} aria-current={{if step.current "step"}}>{{step.label}}</li>
+                {{/each}}
+            </ol>
+        {{/if}}
+
+        {{#if this.isLate}}
+            <Cp::Note @tone="warn" @icon="clock" @title={{t "cp.orders.d.late-title"}} @text={{t "cp.orders.d.late-text"}} />
+        {{else if (eq this.stage "failed")}}
+            <Cp::Note @tone="warn" @title={{t "cp.orders.d.failed-title"}} @text={{t "cp.orders.d.failed-text"}}>
+                <button type="button" class="cp-link" {{on "click" (fn this.openSheet "reschedule")}}>{{t "cp.orders.d.choose-new-time"}}</button>
+            </Cp::Note>
+        {{else if (eq this.stage "cancelled")}}
+            <Cp::Note
+                @title={{t "cp.orders.d.cancelled-title"}}
+                @text={{if this.cancelReasonText (t "cp.orders.d.cancelled-reason" reason=this.cancelReasonText) (t "cp.orders.d.cancelled-text")}}
+                data-test-cp-order-cancel-reason
+            />
+        {{/if}}
+
+        <div class="cp-card cp-od-tracking">
+            <span class="cp-grow">
+                <small class="cp-muted">{{t "cp.orders.d.tracking-number"}}</small>
+                <b class="cp-num">{{this.tracking}}</b>
+            </span>
+            <button type="button" class="cp-icon-btn" aria-label={{t "cp.orders.d.copy-tracking"}} {{on "click" (fn this.copy this.tracking)}}><FaIcon @icon="copy" /></button>
+            <button type="button" class="cp-icon-btn" aria-label={{t "cp.orders.d.show-label"}} {{on "click" (fn this.openSheet "label")}}><FaIcon @icon="qrcode" /></button>
+        </div>
+
+        {{#if this.invoice}}
+            <LinkTo @route="portal.billing.details" @model={{this.invoice.id}} class="cp-card cp-od-invoice" data-test-cp-order-invoice>
+                <span class="cp-row-icon"><FaIcon @icon="file-invoice-dollar" /></span>
+                <span class="cp-grow">
+                    <small class="cp-muted">{{t "cp.orders.d.invoice"}}</small>
+                    <b class="cp-num">{{this.invoice.number}}</b>
+                </span>
+                <span class="cp-tag {{if this.invoice.tone (concat 'is-' this.invoice.tone)}}">{{this.invoice.label}}</span>
+                <FaIcon @icon="chevron-right" class="cp-muted" />
+            </LinkTo>
+        {{/if}}
+
+        <div class="cp-line is-even cp-od-actions">
+            {{#if this.orderAgainFirst}}
+                <button type="button" class="cp-btn is-primary" {{on "click" this.orderAgain}}><FaIcon @icon="rotate-right" /><span>{{t "cp.orders.d.order-again"}}</span></button>
+            {{/if}}
+            {{#unless (eq this.stage "cancelled")}}
+                <button type="button" class="cp-btn" {{on "click" this.getHelp}}><FaIcon @icon="comment" /><span>{{t "cp.orders.d.get-help"}}</span></button>
+            {{/unless}}
+            {{#if (and this.canShare (not this.orderAgainFirst))}}
+                <button type="button" class="cp-btn" {{on "click" (fn this.openSheet "share")}}><FaIcon @icon="arrow-up-from-bracket" /><span>{{t "cp.orders.d.share"}}</span></button>
+            {{/if}}
+            {{#if (eq this.stage "done")}}
+                <button type="button" class="cp-btn cp-od-more-icon" aria-label={{t "cp.common.more"}} {{on "click" (fn this.openSheet "menu")}}><FaIcon @icon="ellipsis" /></button>
+            {{else}}
+                <button type="button" class="cp-btn" {{on "click" (fn this.openSheet "menu")}} data-test-cp-order-more><FaIcon @icon="ellipsis" /><span>{{t "cp.common.more"}}</span></button>
+            {{/if}}
+        </div>
+
+        {{#if this.proofs.length}}
+            <section class="cp-card" aria-labelledby="cp-order-proof">
+                <h2 id="cp-order-proof">{{t "cp.orders.d.proof"}}</h2>
+                <div class="cp-od-proofs">
+                    {{#each this.proofs as |proof|}}
+                        <button type="button" {{on "click" (fn this.openProof proof)}}>
+                            {{#if (and proof.url (not (eq proof.type "scan")))}}
+                                <img src={{proof.url}} alt="" />
+                            {{else}}
+                                <FaIcon @icon={{proof.icon}} @size="lg" />
+                            {{/if}}
+                            <span>{{proof.name}}</span>
+                        </button>
+                    {{/each}}
+                </div>
+                {{#each this.proofs as |proof|}}
+                    {{#if proof.remarks}}<p class="cp-muted">{{proof.remarks}}{{#if proof.when}}, {{proof.when}}{{/if}}</p>{{/if}}
+                {{/each}}
+            </section>
+        {{/if}}
+
+        {{#if this.live}}
+            <section class="cp-card" aria-labelledby="cp-order-live">
+                <div class="cp-card-head"><h2 id="cp-order-live">{{t "cp.orders.d.live-tracking"}}</h2><span class="cp-live">{{t "cp.orders.d.live"}}</span></div>
+                <dl class="cp-kv">
+                    {{#each this.liveRows as |row|}}
+                        <div><dt>{{row.label}}</dt><dd>{{row.value}}</dd></div>
+                    {{/each}}
+                </dl>
+            </section>
+        {{/if}}
+
+        <section class="cp-card" aria-labelledby="cp-order-route">
+            <div class="cp-card-head">
+                <h2 id="cp-order-route">{{t "cp.orders.d.route"}}</h2>
+                {{#if (or this.hiddenStopCount this.showAllStops)}}
+                    <button type="button" class="cp-link" {{on "click" this.toggleStops}}>{{if
+                            this.showAllStops
+                            (t "cp.orders.d.show-fewer")
+                            (t "cp.orders.d.show-all-stops" count=this.routeStops.length)
+                        }}</button>
+                {{/if}}
+            </div>
+            <ol class="cp-od-timeline">
+                {{#each this.visibleRouteStops as |stop|}}
+                    <li class={{if stop.isOn "is-on"}}><b>{{stop.title}}</b><time>{{stop.time}}</time><small>{{stop.sub}}</small></li>
+                {{/each}}
+            </ol>
+        </section>
+
+        <section class="cp-card" aria-labelledby="cp-order-activity">
+            <h2 id="cp-order-activity">{{t "cp.orders.d.activity"}}</h2>
+            {{#if this.activities.length}}
+                <ol class="cp-od-timeline">
+                    {{#each this.activities as |row index|}}
+                        <li class={{if (eq index 0) "is-on"}}><b>{{row.status}}</b><time>{{row.time}}</time>{{#if row.details}}<small>{{row.details}}</small>{{/if}}</li>
+                    {{/each}}
+                </ol>
+            {{else}}
+                <p class="cp-muted">{{t "cp.orders.d.no-activity"}}</p>
+            {{/if}}
+        </section>
+
+        <section class="cp-card is-flush" aria-labelledby="cp-order-items">
+            <div class="cp-card-head"><h2 id="cp-order-items">{{t "cp.orders.d.items"}}</h2></div>
+            {{#each this.items as |item|}}
+                <div class="cp-row cp-orders-wrap">
+                    <span class="cp-row-icon"><FaIcon @icon="box" /></span>
+                    <span class="cp-grow"><b>{{item.name}}</b>{{#if item.sub}}<small>{{item.sub}}</small>{{/if}}</span>
+                </div>
+            {{else}}
+                <p class="cp-muted cp-orders-card-empty">{{t "cp.orders.d.no-items"}}</p>
+            {{/each}}
+        </section>
+
+        <Cp::Orders::Documents @order={{this.order}} @onUpdate={{@onUpdate}} />
+
+        {{#if this.quote}}
+            <section class="cp-card" aria-labelledby="cp-order-quote">
+                <div class="cp-card-head"><h2 id="cp-order-quote">{{t "cp.orders.d.service-quote"}}</h2>{{#if this.quote.service}}<span
+                            class="cp-muted"
+                        >{{this.quote.service}}</span>{{/if}}</div>
+                <dl class="cp-kv">
+                    {{#each this.quote.lines as |line|}}
+                        <div><dt>{{line.label}}</dt><dd class="cp-num">{{line.amount}}</dd></div>
+                    {{/each}}
+                    {{#if this.quote.subtotal}}<div><dt>{{t "cp.orders.d.subtotal"}}</dt><dd class="cp-num">{{this.quote.subtotal}}</dd></div>{{/if}}
+                    {{#if this.quote.tax}}<div><dt>{{t "cp.orders.d.tax"}}</dt><dd class="cp-num">{{this.quote.tax}}</dd></div>{{/if}}
+                    <div class="is-total"><dt>{{t "cp.orders.d.total"}}</dt><dd class="cp-num">{{this.quote.total}}</dd></div>
+                </dl>
+            </section>
+        {{/if}}
+
+        <section class="cp-card" aria-labelledby="cp-order-details">
+            <h2 id="cp-order-details">{{t "cp.orders.d.details"}}</h2>
+            <dl class="cp-kv">
+                <div>
+                    <dt>{{t "cp.orders.d.order-id"}}</dt>
+                    <dd class="cp-line cp-od-copy">
+                        <span>{{this.id}}</span>
+                        <button type="button" class="cp-link is-plain" aria-label={{t "cp.orders.d.copy-order-id"}} {{on "click" (fn this.copy this.id)}}><FaIcon @icon="copy" /></button>
+                    </dd>
+                </div>
+                {{#each this.detailRows as |row|}}
+                    <div><dt>{{row.label}}</dt><dd>{{row.value}}</dd></div>
+                {{/each}}
+            </dl>
+            {{#if this.hasCustomFields}}
+                <CustomField::Yield @subject={{this.order}} @viewMode={{true}} />
+            {{/if}}
+            <div class="cp-od-notes">
+                <small class="cp-muted">{{t "cp.orders.d.notes"}}</small>
+                <p>{{or this.notes (t "cp.orders.d.no-notes")}}</p>
+            </div>
+        </section>
+    </div>
+</div>
+
+{{#if (eq this.sheet "menu")}}
+    <Cp::Sheet @title={{t "cp.orders.d.order-n" tracking=this.tracking}} @onClose={{this.closeSheet}}>
+        <button type="button" class="cp-row" {{on "click" (fn this.openSheet "label")}}><span class="cp-row-icon"><FaIcon @icon="qrcode" /></span><span class="cp-grow"><b>{{t
+                        "cp.orders.d.label-qr"
+                    }}</b></span><FaIcon @icon="chevron-right" /></button>
+        {{#if this.canModify}}
+            <button type="button" class="cp-row" {{on "click" (fn this.openSheet "reschedule")}}><span class="cp-row-icon"><FaIcon @icon="calendar" /></span><span class="cp-grow"><b>{{t
+                            "cp.orders.d.reschedule"
+                        }}</b></span><FaIcon @icon="chevron-right" /></button>
+        {{/if}}
+        <button type="button" class="cp-row" {{on "click" this.orderAgain}}><span class="cp-row-icon"><FaIcon @icon="rotate-right" /></span><span class="cp-grow"><b>{{t
+                        "cp.orders.d.order-again"
+                    }}</b></span><FaIcon @icon="chevron-right" /></button>
+        {{#if this.canShare}}
+            <button type="button" class="cp-row" {{on "click" (fn this.openSheet "share")}}><span class="cp-row-icon"><FaIcon @icon="arrow-up-from-bracket" /></span><span class="cp-grow"><b
+                    >{{t "cp.orders.d.share"}}</b></span><FaIcon @icon="chevron-right" /></button>
+        {{/if}}
+        <button type="button" class="cp-row" {{on "click" this.getHelp}}><span class="cp-row-icon"><FaIcon @icon="comment" /></span><span class="cp-grow"><b>{{t
+                        "cp.orders.d.report-problem"
+                    }}</b></span><FaIcon @icon="chevron-right" /></button>
+        {{#if this.canModify}}
+            <button type="button" class="cp-row is-alert" {{on "click" (fn this.openSheet "cancel")}} data-test-cp-order-cancel><span class="cp-row-icon"><FaIcon @icon="xmark" /></span><span
+                    class="cp-grow"
+                ><b>{{t "cp.orders.d.cancel-order"}}</b></span><FaIcon @icon="chevron-right" /></button>
+        {{/if}}
+    </Cp::Sheet>
+{{else if (eq this.sheet "label")}}
+    <Cp::Sheet @title={{t "cp.orders.d.label"}} @subtitle={{t "cp.orders.d.label-sub"}} @onClose={{this.closeSheet}}>
+        <:default>
+        <div class="cp-od-label">
+            {{#if this.qrCode}}<img src={{this.qrCode}} alt={{t "cp.orders.d.qr-alt" tracking=this.tracking}} />{{else}}<FaIcon @icon="qrcode" @size="5x" />{{/if}}
+            <b class="cp-num">{{this.tracking}}</b>
+            {{#if this.destination.address}}<span>{{this.destination.address}}</span>{{/if}}
+        </div>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.printLabel}}><FaIcon @icon="print" /><span>{{t "cp.orders.d.print"}}</span></button>
+            {{#if this.labelUrl}}
+                <button type="button" class="cp-btn is-primary" {{on "click" this.downloadLabel}}><FaIcon @icon="download" /><span>{{t "cp.orders.d.download-pdf"}}</span></button>
+            {{/if}}
+        </:footer>
+    </Cp::Sheet>
+{{else if (eq this.sheet "share")}}
+    <Cp::Sheet @title={{t "cp.orders.d.share-title"}} @onClose={{this.closeSheet}}>
+        <:default>
+        <p class="cp-muted">{{t "cp.orders.d.share-help"}}</p>
+        <div class="cp-field">
+            <label for="cp-share-link">{{t "cp.orders.d.link"}}</label>
+            <span class="cp-input">
+                <input id="cp-share-link" type="text" readonly value={{this.shareUrl}} />
+                <button type="button" class="cp-icon-btn" aria-label={{t "cp.orders.d.copy-link"}} {{on "click" (fn this.copy this.shareUrl)}}><FaIcon @icon="copy" /></button>
+            </span>
+        </div>
+        </:default>
+        <:footer>
+            {{#if this.canNativeShare}}
+                <button type="button" class="cp-btn" {{on "click" this.nativeShare}}><FaIcon @icon="arrow-up-from-bracket" /><span>{{t "cp.orders.d.share-more"}}</span></button>
+            {{/if}}
+            <a class="cp-btn" href={{this.shareMail}}><FaIcon @icon="envelope" /><span>{{t "cp.orders.d.by-email"}}</span></a>
+            <a class="cp-btn is-primary" href={{this.shareText}}><FaIcon @icon="mobile-screen" /><span>{{t "cp.orders.d.by-text"}}</span></a>
+        </:footer>
+    </Cp::Sheet>
+{{else if (eq this.sheet "reschedule")}}
+    <Cp::Sheet @title={{t "cp.orders.d.new-time-title"}} @onClose={{this.closeSheet}}>
+        <:default>
+        <div class="cp-field">
+            <label for="cp-resched-day">{{t "cp.orders.d.day"}}</label>
+            <span class="cp-input"><FaIcon @icon="calendar" /><input id="cp-resched-day" type="date" value={{this.rescheduleDay}} {{on "change" this.setRescheduleDay}} /></span>
+        </div>
+        <div class="cp-field">
+            <label for="cp-resched-time">{{t "cp.orders.d.time"}}</label>
+            <span class="cp-input"><FaIcon @icon="clock" /><input id="cp-resched-time" type="time" value={{this.rescheduleTime}} {{on "change" this.setRescheduleTime}} /></span>
+        </div>
+        {{#if this.quote}}
+            <Cp::Note @title={{t "cp.orders.d.quote-stays" total=this.quote.total}} />
+        {{/if}}
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.closeSheet}}>{{t "cp.orders.d.keep-time"}}</button>
+            <button type="button" class="cp-btn is-primary" disabled={{this.reschedule.isRunning}} {{on "click" (perform this.reschedule)}} data-test-cp-order-reschedule>{{t
+                    "cp.orders.d.reschedule"
+                }}</button>
+        </:footer>
+    </Cp::Sheet>
+{{else if (eq this.sheet "cancel")}}
+    <Cp::Sheet @title={{t "cp.orders.d.cancel-title"}} @onClose={{this.closeSheet}}>
+        <:default>
+        <p>{{t "cp.orders.d.cancel-text"}}</p>
+        <div class="cp-field">
+            <label for="cp-cancel-why">{{t "cp.orders.d.why"}} <em>{{t "cp.common.optional"}}</em></label>
+            <textarea id="cp-cancel-why" class="cp-textarea" placeholder={{t "cp.orders.d.why-placeholder"}} {{on "input" this.setCancelReason}}>{{this.cancelReason}}</textarea>
+        </div>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.closeSheet}}>{{t "cp.orders.d.keep-order"}}</button>
+            <button type="button" class="cp-btn is-danger" disabled={{this.cancel.isRunning}} {{on "click" (perform this.cancel)}} data-test-cp-order-cancel-confirm>{{t
+                    "cp.orders.d.cancel-order"
+                }}</button>
+        </:footer>
+    </Cp::Sheet>
+{{else if (eq this.sheet "proof")}}
+    <Cp::Sheet @title={{this.proof.name}} @onClose={{this.closeSheet}}>
+        <:default>
+        {{#if (and this.proof.url (not (eq this.proof.type "scan")))}}
+            <img class="cp-od-proof-image" src={{this.proof.url}} alt={{this.proof.name}} />
+        {{else}}
+            <div class="cp-od-proof-image is-empty"><FaIcon @icon={{this.proof.icon}} @size="3x" /></div>
+        {{/if}}
+        <p class="cp-muted">{{this.proof.when}}{{#if this.destination.label}}, {{this.destination.label}}{{/if}}</p>
+        {{#if this.proof.remarks}}<p>{{this.proof.remarks}}</p>{{/if}}
+        </:default>
+        <:footer>
+            {{#if this.proof.url}}
+                <a class="cp-btn" href={{this.proof.url}} target="_blank" rel="noopener noreferrer" download><FaIcon @icon="download" /><span>{{t "cp.common.download"}}</span></a>
+            {{/if}}
+            <button type="button" class="cp-btn is-primary" {{on "click" this.closeSheet}}>{{t "cp.common.close"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}

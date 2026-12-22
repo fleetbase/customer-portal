@@ -1,0 +1,53 @@
+<div class="cp-stack" data-test-cp-new-order-where>
+    {{#if @wizard.showMissing}}
+        <Cp::Note @tone="critical" @title={{t "cp.new-order.where.missing-title"}} @text={{t "cp.new-order.where.missing-text"}} data-test-cp-new-order-missing />
+    {{/if}}
+
+    <div class="cp-field">
+        <span class="cp-label" id="cp-no-type-label">{{t "cp.new-order.where.type"}}</span>
+        <button type="button" class="cp-input cp-no-select" aria-labelledby="cp-no-type-label" {{on "click" @wizard.openTypeSheet}} data-test-cp-new-order-type>
+            <span class="cp-grow cp-truncate">{{or @wizard.draft.orderConfig.name (t "cp.new-order.where.choose-type")}}</span>
+            <FaIcon @icon="chevron-down" @size="sm" />
+        </button>
+    </div>
+
+    {{#if @wizard.isMulti}}
+        <div class="cp-card is-flush" data-test-cp-new-order-stops>
+            <DragSortList class="cp-no-stops" @items={{@wizard.payload.waypoints}} @dragEndAction={{@wizard.sortStops}} as |waypoint index|>
+                <div class="cp-row cp-no-stop-row">
+                    <span class="cp-muted cp-no-grip" aria-hidden="true"><FaIcon @icon="grip-vertical" /></span>
+                    <b class="cp-muted cp-no-stop-number">{{add index 1}}</b>
+                    <span class="cp-grow">
+                        <b>{{or (cp-place-label waypoint.place) (t "cp.new-order.where.no-place")}}</b>
+                        <small>{{if (eq waypoint.type "pickup") (t "cp.new-order.where.pickup-kind") (t "cp.new-order.where.dropoff-kind")}}</small>
+                    </span>
+                    <button type="button" class="cp-icon-btn" aria-label={{t "cp.new-order.where.move-up"}} disabled={{eq index 0}} {{on "click" (fn @wizard.moveStop index -1)}}><FaIcon @icon="arrow-up" @size="sm" /></button>
+                    <button type="button" class="cp-icon-btn" aria-label={{t "cp.new-order.where.edit-stop"}} {{on "click" (fn @wizard.openPlaceSheet "waypoint" index)}}><FaIcon @icon="pen" @size="sm" /></button>
+                    {{#if (gt index 1)}}
+                        <button type="button" class="cp-icon-btn" aria-label={{t "cp.new-order.where.remove-stop"}} {{on "click" (fn @wizard.removeStop index)}}><FaIcon @icon="trash-can" @size="sm" /></button>
+                    {{/if}}
+                </div>
+            </DragSortList>
+        </div>
+        <div class="cp-line is-wrap">
+            <button type="button" class="cp-btn is-small" {{on "click" @wizard.addStop}} data-test-cp-new-order-add-stop><FaIcon @icon="plus" /><span>{{t "cp.new-order.where.add-stop"}}</span></button>
+            <button type="button" class="cp-btn is-small" {{on "click" @wizard.twoStops}}><span>{{t "cp.new-order.where.two-stops"}}</span></button>
+        </div>
+    {{else}}
+        <div class="cp-stack is-tight">
+            <Cp::NewOrder::Stop @letter="A" @tag={{t "cp.new-order.where.pickup"}} @place={{@wizard.payload.pickup}} @onClick={{fn @wizard.openPlaceSheet "pickup"}} data-test-cp-new-order-pickup />
+            <Cp::NewOrder::Stop @letter="B" @tag={{t "cp.new-order.where.dropoff"}} @place={{@wizard.payload.dropoff}} @onClick={{fn @wizard.openPlaceSheet "dropoff"}} data-test-cp-new-order-dropoff />
+            {{#if @wizard.hasReturn}}
+                <Cp::NewOrder::Stop @letter="R" @tag={{t "cp.new-order.where.return"}} @place={{@wizard.payload.return}} @onClick={{fn @wizard.openPlaceSheet "return"}} />
+            {{/if}}
+            <div class="cp-line is-wrap">
+                {{#if @wizard.hasReturn}}
+                    <button type="button" class="cp-btn is-small" {{on "click" @wizard.removeReturn}}><FaIcon @icon="xmark" /><span>{{t "cp.new-order.where.remove-return"}}</span></button>
+                {{else}}
+                    <button type="button" class="cp-btn is-small" {{on "click" @wizard.addReturn}}><FaIcon @icon="rotate-left" /><span>{{t "cp.new-order.where.add-return"}}</span></button>
+                {{/if}}
+                <button type="button" class="cp-btn is-small" {{on "click" @wizard.moreStops}} data-test-cp-new-order-more-stops><FaIcon @icon="plus" /><span>{{t "cp.new-order.where.more-stops"}}</span></button>
+            </div>
+        </div>
+    {{/if}}
+</div>

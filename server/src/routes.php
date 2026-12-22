@@ -31,6 +31,9 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                             ['prefix' => 'auth', 'middleware' => [Fleetbase\Http\Middleware\ThrottleRequests::class]],
                             function ($router) {
                                 $router->post('login', 'AuthController@login');
+                                $router->get('brand', 'AuthController@brand');
+                                $router->post('reset-password-with-code', 'AuthController@resetPasswordWithCode');
+                                $router->post('forgot-password', 'AuthController@forgotPassword');
                             }
                         );
                         $router->group(
@@ -59,14 +62,17 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                                 $router->post('account/change-password', 'AccountController@changePassword');
                                 $router->post('account/convert-to-vendor', 'CustomerConversionController@convertCurrentContactToVendor');
                                 $router->get('account/personnels', 'AccountPersonnelController@index');
-                                $router->get('account/personnel-candidates', 'AccountPersonnelController@candidates');
                                 $router->post('account/personnels', 'AccountPersonnelController@store');
+                                $router->patch('account/personnels/{contact}', 'AccountPersonnelController@update');
+                                $router->post('account/personnels/{contact}/resend', 'AccountPersonnelController@resend');
                                 $router->delete('account/personnels/{contact}', 'AccountPersonnelController@destroy');
                                 $router->get('order-configs', 'OrderController@orderConfigs');
                                 $router->post('service-quotes/preliminary', 'ServiceQuoteController@preliminary');
                                 $router->post('service-quotes/stripe-checkout-session', 'ServiceQuoteController@createStripeCheckoutSession');
                                 $router->get('service-quotes/stripe-checkout-session', 'ServiceQuoteController@getStripeCheckoutSessionStatus');
                                 $router->get('payments/config', 'PaymentController@config');
+                                $router->get('map/config', 'MapController@config');
+                                $router->get('map/reverse', 'MapController@reverse');
                                 $router->get('places/search', 'PlaceController@search');
                                 $router->get('places/lookup', 'PlaceController@lookup');
                                 $router->post('places', 'PlaceController@create');
@@ -88,13 +94,16 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                                 $router->post('issues/{id}/comments/{comment}/replies', 'SupportController@createReply');
                                 $router->patch('issues/{id}/comments/{comment}', 'SupportController@updateComment');
                                 $router->delete('issues/{id}/comments/{comment}', 'SupportController@deleteComment');
+                                $router->post('issues/{id}/reopen', 'SupportController@reopen');
+                                $router->post('issues/{id}/files', 'SupportController@attachFiles');
                                 $router->get('issues/{id}', 'SupportController@issue');
                                 $router->get('documents', 'DocumentController@documents');
                                 $router->get('address-book', 'AddressBookController@addressBook');
                                 $router->get('notification-preferences', 'NotificationPreferenceController@preferences');
                                 $router->post('notification-preferences', 'NotificationPreferenceController@savePreferences');
                                 $router->get('pending-actions', 'DashboardController@pendingActions');
-                                $router->post('contacts/{contact}/convert-to-vendor', 'CustomerConversionController@convertContactToVendor');
+                                // Any contact of the organization: console users only. A customer converts their own with `account/convert-to-vendor`.
+                                $router->post('contacts/{contact}/convert-to-vendor', 'CustomerConversionController@convertContactToVendor')->middleware(Fleetbase\CustomerPortal\Http\Middleware\PortalAdminGuard::class . ':update');
                                 $router->get('invoices', 'BillingController@invoices');
                                 $router->get('invoices/summary', 'BillingController@summary');
                                 $router->get('invoices/{id}', 'BillingController@invoice');

@@ -2,9 +2,13 @@ import Controller, { inject as controller } from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import pathToRoute from '@fleetbase/ember-core/utils/path-to-route';
 
 const CUSTOMER_PORTAL_NAMESPACE = 'customer-portal/int/v1';
+
+/** Whether a path stays on this site: `//host` and `/\\host` would leave it. */
+function isLocalPath(path) {
+    return typeof path === 'string' && /^\/(?![/\\])/.test(path);
+}
 
 export default class PortalAuthLoginController extends Controller {
     @controller('portal-auth.forgot-password') forgotPasswordController;
@@ -14,6 +18,28 @@ export default class PortalAuthLoginController extends Controller {
     @service hostRouter;
     @service intl;
     @service fetch;
+
+    queryParams = ['redirect', 'changed'];
+
+    /** The page of this site to go back to after login. */
+    @tracked redirect = null;
+
+    /** Set after a new password was saved: the page says so. */
+    @tracked changed = null;
+
+    /**
+     * Why the last try failed, shown above the form: `bad` (email and password do not
+     * match), `three` (three tries in a row), `console` (a staff account), `net` (no answer).
+     */
+    @tracked notice = null;
+
+    /** The password field shows what is typed. */
+    @tracked showPassword = false;
+
+    /** A link from an email or another page sent the customer here. */
+    get cameFromLink() {
+        return isLocalPath(this.redirect) && this.redirect.split('?')[0] !== '/customer-portal';
+    }
 
     /**
      * Whether or not to remember the users session
@@ -91,18 +117,20 @@ export default class PortalAuthLoginController extends Controller {
         // get user credentials
         const { identity, password, rememberMe } = this;
 
-        // If no password error
+        // If no identity error
         if (!identity) {
             return this.notifications.warning(this.intl.t('auth.login.no-identity-notification'));
         }
 
         // If no password error
         if (!password) {
-            return this.notifications.warning(this.intl.t('auth.login.no-identity-notification'));
+            return this.notifications.warning(this.intl.t('auth.login.no-password-notification'));
         }
 
         // start loader
         this.set('isLoading', true);
+        this.notice = null;
+        this.changed = null;
         // set where to redirect on login
         this.setRedirect();
 
@@ -134,7 +162,6 @@ export default class PortalAuthLoginController extends Controller {
         // Establish the session with the token just issued, rather than sending the
         // password a second time.
         try {
-            this.session.setRedirect('customer-portal.portal');
             await this.session.authenticate('authenticator:fleetbase', { identity, authToken: response?.token }, rememberMe, 'auth/login', { namespace: CUSTOMER_PORTAL_NAMESPACE });
         } catch (error) {
             return this.handleLoginError(error, identity);
@@ -168,13 +195,22 @@ export default class PortalAuthLoginController extends Controller {
         return this.failure(error);
     }
 
+    @action toggleShowPassword() {
+        this.showPassword = !this.showPassword;
+    }
+
+    /** The courier's public tracking page, which needs no account. */
+    @action trackOrder() {
+        return this.hostRouter.transitionTo('virtual', 'track-order');
+    }
+
     /**
      * Transition to forgot password screen, if email is set - set it.
      */
     @action forgotPassword() {
         return this.hostRouter.transitionTo('customer-portal.portal-auth.forgot-password').then(() => {
-            if (this.email) {
-                this.forgotPasswordController.email = this.email;
+            if (this.identity) {
+                this.forgotPasswordController.email = this.identity;
             }
         });
     }
@@ -205,8 +241,7 @@ export default class PortalAuthLoginController extends Controller {
      * @memberof AuthPortalLoginController
      */
     @action sendUserForPasswordReset(email) {
-        this.notifications.warning(this.intl.t('auth.login.password-reset-required'));
-        return this.hostRouter.transitionTo('customer-portal.portal-auth.forgot-password', { queryParams: { email } }).then(() => {
+        return this.hostRouter.transitionTo('customer-portal.portal-auth.forgot-password', { queryParams: { email, reason: 'reset' } }).then(() => {
             this.reset('error');
         });
     }
@@ -220,17 +255,31 @@ export default class PortalAuthLoginController extends Controller {
         this.hostRouter.transitionTo('auth.login');
     }
 
+    /** Which notice a failed sign-in shows. */
+    noticeFor(error) {
+        const message = String(error?.message ?? error ?? '');
+
+        if (/console users|console_login_not_allowed/i.test(message)) {
+            return 'console';
+        }
+
+        if (/failed to fetch|networkerror|network request|load failed|timed? ?out/i.test(message) || error?.status === 0) {
+            return 'net';
+        }
+
+        return this.failedAttempts >= 3 ? 'three' : 'bad';
+    }
+
     /**
-     * Sets correct route to send user to after login.
+     * Sets where to send the customer after login: back to the page that sent them here with
+     * `?redirect=` (the order tracking page does), otherwise the portal.
      *
      * @void
      */
     setRedirect() {
-        const shift = this.urlSearchParams.get('shift');
+        const redirect = this.redirect || this.urlSearchParams.get('redirect');
 
-        if (shift) {
-            this.session.setRedirect(pathToRoute(shift));
-        }
+        this.session.setRedirect(isLocalPath(redirect) ? redirect : 'customer-portal.portal');
     }
 
     /**
@@ -249,7 +298,8 @@ export default class PortalAuthLoginController extends Controller {
      * @void
      */
     failure(error) {
-        this.notifications.serverError(error);
+        // The page says what went wrong above the form, instead of a toast that goes away.
+        this.notice = this.noticeFor(error);
         this.reset('error');
     }
 
@@ -276,7 +326,10 @@ export default class PortalAuthLoginController extends Controller {
         switch (type) {
             case 'success':
                 this.identity = null;
+                this.redirect = null;
                 this.password = null;
+                this.notice = null;
+                this.failedAttempts = 0;
                 this.isValidating = false;
                 break;
             case 'error':

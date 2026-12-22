@@ -3,34 +3,41 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
+import errorText from '../../../utils/error-text';
 
+const NAMESPACE = 'customer-portal/int/v1';
+
+/**
+ * The people of a company account. Everyone in the company sees them; only its
+ * admins add, remove, change roles and resend links (the server checks too).
+ * Adding an email that already has an account asks first.
+ */
 export default class PortalSettingsMembersComponent extends Component {
     @service customerSession;
     @service fetch;
-    @service modalsManager;
     @service notifications;
     @service intl;
 
     @tracked personnels = [];
-    @tracked personnelCandidates = [];
-    @tracked selectedContact;
-    @tracked personnelMode = 'existing';
-    @tracked personnelName;
-    @tracked personnelEmail;
-    @tracked personnelPhone;
+    @tracked loadError = false;
+    @tracked adding = false;
+    @tracked managing = null;
+    @tracked removing = null;
+    @tracked converting = false;
+    @tracked personnelName = '';
+    @tracked personnelEmail = '';
+    @tracked personnelPhone = '';
     @tracked personnelRole = 'member';
     @tracked createLogin = true;
-
-    get roleOptions() {
-        return [
-            { label: this.intl.t('portal.members.roles.admin'), value: 'admin' },
-            { label: this.intl.t('portal.members.roles.member'), value: 'member' },
-        ];
-    }
+    @tracked emailError = null;
+    @tracked canManage = false;
+    @tracked meUuid = null;
+    /** `{ name }` while asking whether to add someone who already has an account. */
+    @tracked existing = null;
+    @tracked manageError = null;
 
     constructor() {
         super(...arguments);
-
         if (this.isCompanyAccount) {
             this.loadPersonnel.perform();
         }
@@ -40,159 +47,212 @@ export default class PortalSettingsMembersComponent extends Component {
         return this.customerSession.accountType === 'vendor';
     }
 
-    get selectedRole() {
-        return this.roleOptions.find((option) => option.value === this.personnelRole);
+    get roleOptions() {
+        return [
+            { value: 'member', label: this.intl.t('cp.members.roles.member'), description: this.intl.t('cp.members.roles.member-text') },
+            { value: 'admin', label: this.intl.t('cp.members.roles.admin'), description: this.intl.t('cp.members.roles.admin-text') },
+        ];
     }
 
-    get isAddingExistingContact() {
-        return this.personnelMode === 'existing';
+    roleLabel(role) {
+        return this.intl.t(`cp.members.roles.${role === 'admin' ? 'admin' : 'member'}`);
     }
 
-    get isCreatingContact() {
-        return this.personnelMode === 'new';
+    statusLabel(status) {
+        const key = ['active', 'invited', 'inactive', 'pending'].includes(status) ? status : 'active';
+        return this.intl.t(`cp.members.status.${key}`);
     }
 
-    get hasPersonnel() {
-        return this.personnels.length > 0;
-    }
-
-    get memberContactIds() {
-        return new Set(this.personnels.flatMap((personnel) => [personnel.contact_uuid, personnel.uuid, personnel.public_id, personnel.id]).filter(Boolean));
-    }
-
-    get availablePersonnelCandidates() {
-        const memberContactIds = this.memberContactIds;
-
-        return this.personnelCandidates.filter((contact) => {
-            const ids = [contact.uuid, contact.public_id, contact.id].filter(Boolean);
-
-            return !ids.some((id) => memberContactIds.has(id));
+    get rows() {
+        return this.personnels.map((personnel) => {
+            const status = personnel.status ?? 'active';
+            const statusLabel = this.statusLabel(status);
+            return {
+                personnel,
+                name: personnel.name ?? personnel.public_id,
+                isMe: Boolean(this.meUuid && personnel.contact_uuid === this.meUuid),
+                email: personnel.email,
+                roleLabel: this.roleLabel(personnel.role),
+                statusLabel,
+                statusWord: statusLabel.toLowerCase(),
+                tone: status === 'active' ? 'is-ok' : status === 'inactive' ? '' : 'is-info',
+            };
         });
     }
 
-    get selectedContactIsAlreadyMember() {
-        if (!this.selectedContact) {
-            return false;
-        }
+    get managingRole() {
+        return this.roleLabel(this.managing?.role);
+    }
 
-        const ids = [this.selectedContact.uuid, this.selectedContact.public_id, this.selectedContact.id].filter(Boolean);
-
-        return ids.some((id) => this.memberContactIds.has(id));
+    get managingStatus() {
+        return this.statusLabel(this.managing?.status ?? 'active');
     }
 
     get canAddPersonnel() {
-        if (this.isAddingExistingContact) {
-            return this.selectedContact && !this.selectedContactIsAlreadyMember;
+        return Boolean(this.personnelName?.trim() && this.personnelEmail?.trim());
+    }
+
+    @task *loadPersonnel() {
+        try {
+            const response = yield this.fetch.get('account/personnels', {}, { namespace: NAMESPACE });
+            this.personnels = response?.personnels ?? [];
+            this.canManage = Boolean(response?.can_manage);
+            this.meUuid = response?.me ?? null;
+            this.loadError = false;
+        } catch {
+            this.personnels = [];
+            this.loadError = true;
         }
-
-        return this.personnelName && this.personnelEmail;
     }
 
-    @action openConvertModal() {
-        this.modalsManager.show('modals/portal-convert-to-company', {
-            onConverted: () => {
-                this.customerSession.promiseCurrentCustomer().then(() => {
-                    this.loadPersonnel.perform();
-                });
-            },
-        });
+    @action update(field, event) {
+        this[field] = event.target.value;
+        if (field === 'personnelEmail') this.emailError = null;
     }
 
-    @action setPersonnelMode(mode) {
-        this.personnelMode = mode;
-        this.clearPersonnelForm();
-    }
-
-    @action selectContact(contact) {
-        this.selectedContact = contact;
+    @action setPhone(phone) {
+        this.personnelPhone = phone;
     }
 
     @action selectRole(role) {
-        this.personnelRole = role?.value ?? 'member';
+        this.personnelRole = role;
     }
 
-    @action toggleCreateLogin(value) {
+    @action setCreateLogin(value) {
         this.createLogin = value;
     }
 
-    clearPersonnelForm() {
-        this.selectedContact = null;
+    @action openAdd() {
         this.personnelName = '';
         this.personnelEmail = '';
         this.personnelPhone = '';
         this.personnelRole = 'member';
         this.createLogin = true;
+        this.emailError = null;
+        this.adding = true;
     }
 
-    @task *loadPersonnel() {
-        try {
-            const [personnelResponse, candidateResponse] = yield Promise.all([
-                this.fetch.get('account/personnels', {}, { namespace: 'customer-portal/int/v1' }),
-                this.fetch.get('account/personnel-candidates', {}, { namespace: 'customer-portal/int/v1' }),
-            ]);
-
-            this.personnels = personnelResponse.personnels ?? [];
-            this.personnelCandidates = candidateResponse.contacts ?? [];
-
-            if (this.selectedContactIsAlreadyMember) {
-                this.selectedContact = null;
-            }
-        } catch (error) {
-            this.personnels = [];
-            this.personnelCandidates = [];
-            this.notifications.serverError(error);
-        }
+    @action closeAdd() {
+        this.adding = false;
     }
 
-    @task *addPersonnel(event) {
-        if (event instanceof Event) {
-            event.preventDefault();
-        }
-
-        if (!this.canAddPersonnel) {
-            this.notifications.warning(this.isAddingExistingContact ? 'Select a contact that is not already a member.' : 'Name and email are required.');
-            return;
-        }
-
-        const payload = {
-            role: this.personnelRole,
-            create_login: this.createLogin,
-        };
-
-        if (this.isAddingExistingContact) {
-            payload.contact = this.selectedContact?.public_id ?? this.selectedContact?.uuid ?? this.selectedContact?.id;
-        } else {
-            payload.name = this.personnelName;
-            payload.email = this.personnelEmail;
-            payload.phone = this.personnelPhone;
-        }
-
+    @task *addPersonnel(event, confirm = false) {
+        event?.preventDefault?.();
+        if (!this.canAddPersonnel) return;
         try {
-            const response = yield this.fetch.post('account/personnels', payload, { namespace: 'customer-portal/int/v1' });
-            const personnel = response.personnel;
-
+            const response = yield this.fetch.post(
+                'account/personnels',
+                {
+                    name: this.personnelName,
+                    email: this.personnelEmail,
+                    phone: this.personnelPhone,
+                    role: this.personnelRole,
+                    create_login: this.createLogin,
+                    confirm,
+                },
+                { namespace: NAMESPACE, rawError: true }
+            );
+            const personnel = response?.personnel;
             if (personnel) {
                 this.personnels = [...this.personnels.filter((item) => item.contact_uuid !== personnel.contact_uuid), personnel];
-                this.personnelCandidates = this.personnelCandidates.filter(
-                    (contact) => contact.uuid !== personnel.contact_uuid && contact.public_id !== personnel.id && contact.id !== personnel.id
-                );
             }
-
-            this.clearPersonnelForm();
-            this.notifications.success(this.intl.t('portal.members.member-added'));
+            this.adding = false;
+            this.existing = null;
+            this.notifications.success(this.createLogin ? this.intl.t('cp.members.added-invited', { name: this.personnelName }) : this.intl.t('cp.members.added'));
         } catch (error) {
-            this.notifications.serverError(error);
+            if (error?.needs_confirmation) {
+                this.existing = { name: error.name || this.personnelName };
+                return;
+            }
+            this.existing = null;
+            this.emailError = errorText(error, this.intl.t('cp.members.add-failed'));
         }
     }
 
-    @task *removePersonnel(personnel) {
+    @action confirmExisting() {
+        return this.addPersonnel.perform(null, true);
+    }
+
+    @action cancelExisting() {
+        this.existing = null;
+    }
+
+    @action openOne(personnel) {
+        this.manageError = null;
+        this.managing = personnel;
+    }
+
+    @action closeOne() {
+        this.managing = null;
+    }
+
+    personnelKey(personnel) {
+        return personnel.id ?? personnel.public_id ?? personnel.uuid;
+    }
+
+    replacePersonnel(personnel) {
+        this.personnels = this.personnels.map((item) => (item.contact_uuid === personnel.contact_uuid ? personnel : item));
+        if (this.managing?.contact_uuid === personnel.contact_uuid) this.managing = personnel;
+    }
+
+    @task *changeRole(role) {
+        const personnel = this.managing;
+        if (!personnel || personnel.role === role) return;
+        this.manageError = null;
         try {
-            yield this.fetch.delete(`account/personnels/${personnel.id}`, {}, { namespace: 'customer-portal/int/v1' });
-            this.personnels = this.personnels.filter((item) => item.id !== personnel.id);
-            yield this.loadPersonnel.perform();
-            this.notifications.success(this.intl.t('portal.members.member-removed'));
+            const response = yield this.fetch.patch(`account/personnels/${this.personnelKey(personnel)}`, { role }, { namespace: NAMESPACE });
+            if (response?.personnel) this.replacePersonnel(response.personnel);
+            this.notifications.success(this.intl.t('cp.members.role-changed', { name: personnel.name, role: this.roleLabel(role) }));
         } catch (error) {
-            this.notifications.serverError(error);
+            this.manageError = errorText(error, this.intl.t('cp.members.role-failed'));
         }
+    }
+
+    @task *resendLink() {
+        const personnel = this.managing;
+        if (!personnel) return;
+        this.manageError = null;
+        try {
+            yield this.fetch.post(`account/personnels/${this.personnelKey(personnel)}/resend`, {}, { namespace: NAMESPACE });
+            this.notifications.success(this.intl.t('cp.members.resent', { email: personnel.email }));
+        } catch (error) {
+            this.manageError = errorText(error, this.intl.t('cp.members.resend-failed'));
+        }
+    }
+
+    @action askRemove(personnel) {
+        this.managing = null;
+        this.removing = personnel;
+    }
+
+    @action cancelRemove() {
+        this.removing = null;
+    }
+
+    @task *removePersonnel() {
+        const personnel = this.removing;
+        try {
+            yield this.fetch.delete(`account/personnels/${this.personnelKey(personnel)}`, {}, { namespace: NAMESPACE });
+            this.personnels = this.personnels.filter((item) => item !== personnel);
+            this.removing = null;
+            this.notifications.success(this.intl.t('cp.members.removed'));
+        } catch (error) {
+            this.removing = null;
+            this.notifications.error(errorText(error, this.intl.t('cp.members.remove-failed')));
+        }
+    }
+
+    @action openConvert() {
+        this.converting = true;
+    }
+
+    @action closeConvert() {
+        this.converting = false;
+    }
+
+    @action async converted() {
+        this.converting = false;
+        await this.customerSession.promiseCurrentCustomer();
+        this.loadPersonnel.perform();
     }
 }

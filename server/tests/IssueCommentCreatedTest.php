@@ -63,22 +63,16 @@ function customerPortalIssueCommentUrl(IssueCommentCreated $notification): strin
     return $method->invoke($notification);
 }
 
-test('queued issue comment notifications read the portal slug from the issue company', function () {
+test('a ticket reply links to the ticket in the portal, whatever the access url slug', function () {
     $connection = customerPortalIssueCommentBoot();
     $connection->table('settings')->insert([
         ['key' => 'company.company-a.customer-portal-config', 'value' => json_encode(['accessUrlSlug' => 'acme-portal'])],
-        ['key' => 'company.company-b.customer-portal-config', 'value' => json_encode(['accessUrlSlug' => 'other-portal'])],
     ]);
 
     // Queue workers have no company session
     session(['company' => null]);
 
-    expect(customerPortalIssueCommentUrl(customerPortalIssueCommentNotification('company-a')))->toEndWith('/acme-portal/support/issue_abc123');
-});
-
-test('issue comment notifications fall back to the default portal slug', function () {
-    customerPortalIssueCommentBoot();
-    session(['company' => null]);
-
-    expect(customerPortalIssueCommentUrl(customerPortalIssueCommentNotification('company-without-config')))->toEndWith('/customer-portal/support/issue_abc123');
+    foreach (['company-a', 'company-without-config'] as $companyUuid) {
+        expect(customerPortalIssueCommentUrl(customerPortalIssueCommentNotification($companyUuid)))->toEndWith('/customer-portal/support/issue_abc123');
+    }
 });

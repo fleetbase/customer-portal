@@ -3,6 +3,7 @@
 namespace Fleetbase\CustomerPortal\Observers;
 
 use Fleetbase\CustomerPortal\Notifications\IssueCommentCreated;
+use Fleetbase\CustomerPortal\Notifications\PortalRecipients;
 use Fleetbase\CustomerPortal\Services\PortalSupportService;
 use Fleetbase\FleetOps\Models\Issue;
 use Fleetbase\Models\Comment;
@@ -36,6 +37,11 @@ class CommentObserver
         $recipients        = $authorIsCustomer
             ? $supportService->operatorUsersForIssue($issue, $authorUuid, includeReporter: true)
             : $supportService->customerUsersForIssue($issue, $authorUuid);
+
+        // A customer who turned off ticket emails does not get the courier's replies.
+        if ($audience === 'customer' && !PortalRecipients::wants(IssueObserver::customerAccount($issue), 'ticket_updated')) {
+            return;
+        }
 
         if ($recipients->isEmpty()) {
             return;

@@ -1,0 +1,21 @@
+<div class="cp-attach" data-test-cp-attach>
+    <FileUpload @name={{this.queueName}} @for={{this.queueName}} @accept={{this.accept}} @multiple={{true}} @onFileAdded={{perform this.upload}}>
+        <span class="{{if @labelled 'cp-btn is-small' 'cp-icon-btn'}} cp-attach-btn" role="button" tabindex="0" aria-label={{t "cp.support.attach"}} title={{t "cp.support.attach"}} data-test-cp-attach-btn><FaIcon
+                @icon="paperclip"
+            />{{#if @labelled}}<span>{{t "cp.support.attach"}}</span>{{/if}}</span>
+    </FileUpload>
+    {{#if (or this.files.length this.uploading.length)}}
+        <ul class="cp-attach-list" aria-label={{t "cp.support.files-to-send"}}>
+            {{#each this.files as |entry|}}
+                <li class="cp-attach-chip">
+                    <FaIcon @icon={{if entry.isImage "image" "paperclip"}} />
+                    <span class="cp-truncate">{{entry.name}}</span>
+                    <button type="button" class="cp-attach-remove" aria-label={{t "cp.support.remove-file" name=entry.name}} {{on "click" (fn this.remove entry)}}><FaIcon @icon="xmark" /></button>
+                </li>
+            {{/each}}
+            {{#each this.uploading as |file|}}
+                <li class="cp-attach-chip is-busy"><span class="cp-spinner"></span><span class="cp-truncate">{{file.name}}</span></li>
+            {{/each}}
+        </ul>
+    {{/if}}
+</div>

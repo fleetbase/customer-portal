@@ -1,114 +1,105 @@
 import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
+import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { restartableTask, task } from 'ember-concurrency';
+import { placeLabel, placeAddress } from '../../utils/order-view';
+
+const NAMESPACE = 'customer-portal/int/v1';
 
 export default class PortalAddressBookController extends Controller {
     @service fetch;
-    @service modalsManager;
     @service notifications;
+    @service intl;
 
-    get places() {
-        return this.model?.places ?? [];
+    @tracked query = '';
+    @tracked editing = null;
+    @tracked deleting = null;
+    /** null until they are loaded */
+    @tracked places = null;
+    @tracked failed = false;
+
+    @restartableTask *load() {
+        this.places = null;
+        this.failed = false;
+        try {
+            const response = yield this.fetch.get('address-book', {}, { namespace: NAMESPACE });
+            this.places = response?.places ?? [];
+        } catch {
+            this.failed = true;
+        }
     }
 
-    get actionButtons() {
-        return [
-            {
-                text: 'New Place',
-                icon: 'plus',
-                size: 'xs',
-                wrapperClass: 'portal-order-panel-action-button',
-                onClick: this.createPlace,
-            },
-        ];
+    get rows() {
+        return (this.places ?? []).map((place) => ({
+            place,
+            name: placeLabel({ name: place.name }) ?? placeLabel(place) ?? place.public_id,
+            address: placeAddress(place),
+        }));
+    }
+
+    get filtered() {
+        const query = this.query.trim().toLowerCase();
+        if (!query) return this.rows;
+        return this.rows.filter((row) => `${row.name} ${row.address} ${row.place.phone ?? ''} ${row.place.postal_code ?? ''}`.toLowerCase().includes(query));
+    }
+
+    @action search(event) {
+        this.query = event.target.value;
+    }
+
+    @action clearSearch() {
+        this.query = '';
     }
 
     @action createPlace() {
-        const place = {};
-
-        this.modalsManager.show('modals/portal-order-place-form', {
-            title: 'New Place',
-            modalClass: 'modal-md',
-            acceptButtonText: 'Save Place',
-            declineButtonText: 'Cancel',
-            place,
-            confirm: () => this.savePlace(place),
-        });
+        this.editing = {};
     }
 
     @action editPlace(place) {
-        const editablePlace = {
-            uuid: place.uuid,
-            public_id: place.public_id,
-            name: place.name,
-            street1: place.street1 ?? place.address,
-            street2: place.street2,
-            neighborhood: place.neighborhood,
-            building: place.building,
-            security_access_code: place.security_access_code,
-            postal_code: place.postal_code,
-            city: place.city,
-            province: place.province,
-            country: place.country,
-            phone: place.phone,
-            latitude: place.latitude,
-            longitude: place.longitude,
-            location: place.location,
-            address: place.address,
-        };
-
-        this.modalsManager.show('modals/portal-order-place-form', {
-            title: 'Edit Place',
-            modalClass: 'modal-md',
-            acceptButtonText: 'Save Changes',
-            declineButtonText: 'Cancel',
-            place: editablePlace,
-            confirm: () => this.savePlace(editablePlace),
-        });
+        this.editing = place;
     }
 
-    @action async deletePlace(place) {
-        await this.modalsManager.confirm({
-            title: 'Delete saved place?',
-            body: 'This removes the place from your customer portal address book.',
-            acceptButtonText: 'Delete',
-            acceptButtonType: 'danger',
-            confirm: async () => {
-                try {
-                    await this.fetch.delete(`places/${this.identifier(place)}`, {}, { namespace: 'customer-portal/int/v1' });
-                    this.model = {
-                        ...this.model,
-                        places: this.places.filter((candidate) => this.identifier(candidate) !== this.identifier(place)),
-                    };
-                    this.notifications.success('Place removed.');
-                } catch (error) {
-                    this.notifications.serverError(error);
-                }
-            },
-        });
+    @action closeSheet() {
+        this.editing = null;
     }
 
-    async savePlace(place) {
+    @action askDelete(place) {
+        this.editing = null;
+        this.deleting = place;
+    }
+
+    @action cancelDelete() {
+        this.deleting = null;
+    }
+
+    @action async savePlace(data) {
+        const id = this.identifier(data);
         try {
-            const id = this.identifier(place);
-            const response = id
-                ? await this.fetch.patch(`places/${id}`, place, { namespace: 'customer-portal/int/v1' })
-                : await this.fetch.post('places', place, { namespace: 'customer-portal/int/v1' });
-            const savedPlace = response.place ?? response;
-            const existingIndex = this.places.findIndex((candidate) => this.identifier(candidate) === this.identifier(savedPlace));
-            const places = [...this.places];
-
-            if (existingIndex > -1) {
-                places.splice(existingIndex, 1, savedPlace);
+            const response = id ? await this.fetch.patch(`places/${id}`, data, { namespace: NAMESPACE }) : await this.fetch.post('places', data, { namespace: NAMESPACE });
+            const saved = response?.place ?? response;
+            const places = [...(this.places ?? [])];
+            const index = places.findIndex((candidate) => this.identifier(candidate) === this.identifier(saved));
+            if (index > -1) {
+                places.splice(index, 1, saved);
             } else {
-                places.unshift(savedPlace);
+                places.unshift(saved);
             }
+            this.places = places;
+            this.editing = null;
+            this.notifications.success(this.intl.t('cp.places.saved'));
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
 
-            this.model = {
-                ...this.model,
-                places,
-            };
-            this.notifications.success(id ? 'Place updated.' : 'Place saved.');
+    @task *deletePlace() {
+        const place = this.deleting;
+        try {
+            yield this.fetch.delete(`places/${this.identifier(place)}`, {}, { namespace: NAMESPACE });
+            this.places = this.places.filter((candidate) => this.identifier(candidate) !== this.identifier(place));
+            this.deleting = null;
+            this.notifications.success(this.intl.t('cp.places.deleted'));
         } catch (error) {
             this.notifications.serverError(error);
         }

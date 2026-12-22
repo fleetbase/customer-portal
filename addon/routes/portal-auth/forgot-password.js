@@ -5,5 +5,17 @@ export default class PortalAuthForgotPasswordRoute extends Route {
         email: {
             refreshModel: false,
         },
+        reason: {
+            refreshModel: false,
+            replace: true,
+        },
     };
+
+    resetController(controller, isExiting) {
+        if (isExiting) {
+            controller.isSent = false;
+            controller.error = null;
+            controller.reason = null;
+        }
+    }
 }

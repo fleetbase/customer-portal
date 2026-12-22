@@ -1,0 +1,20 @@
+{{#if @closed}}
+    <Cp::Note @tone="info" @title={{t "cp.support.closed-title"}} @text={{t "cp.support.closed-text-reopen"}}>
+        <span class="cp-line is-wrap">
+            <button type="button" class="cp-btn is-small is-primary" disabled={{@reopening}} {{on "click" @onReopen}} data-test-cp-reopen>{{t "cp.support.reopen"}}</button>
+            <LinkTo @route="portal.support.new" @query={{hash order_id=@orderId}} class="cp-link">{{t "cp.support.write-again"}}</LinkTo>
+        </span>
+    </Cp::Note>
+{{else}}
+    <form class="cp-reply" {{on "submit" @onSubmit}} data-test-cp-reply>
+        <div class="cp-line">
+            <Cp::Support::Attachments @name={{@name}} @files={{@files}} @onChange={{@onFiles}} />
+            <span class="cp-input cp-grow">
+                <textarea rows="1" aria-label={{t "cp.support.your-reply"}} placeholder={{t "cp.support.write-reply"}} value={{@value}} {{on "input" @onInput}} {{on "keydown" @onKey}}></textarea>
+            </span>
+            <button type="submit" class="cp-btn is-primary cp-reply-send" aria-label={{t "cp.support.send"}} disabled={{or @busy (and (not @value) (not @files.length))}}><FaIcon
+                    @icon="paper-plane"
+                /></button>
+        </div>
+    </form>
+{{/if}}

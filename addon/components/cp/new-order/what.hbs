@@ -1,0 +1,21 @@
+<div class="cp-stack" data-test-cp-new-order-what>
+    {{#if this.items.length}}
+        <div class="cp-card is-flush">
+            {{#each this.items as |item|}}
+                <div class="cp-row">
+                    <span class="cp-row-icon"><FaIcon @icon="box" /></span>
+                    <span class="cp-grow"><b>{{item.name}}</b><small>{{item.detail}}</small></span>
+                    <button type="button" class="cp-icon-btn" aria-label={{t "cp.new-order.what.edit-item"}} {{on "click" (fn @wizard.openItem item.index)}}><FaIcon @icon="pen" @size="sm" /></button>
+                    <button type="button" class="cp-icon-btn" aria-label={{t "cp.new-order.what.remove-item"}} {{on "click" (fn @wizard.removeItem item.index)}}><FaIcon @icon="trash-can" @size="sm" /></button>
+                </div>
+            {{/each}}
+        </div>
+        <button type="button" class="cp-btn is-small cp-no-self-start" {{on "click" (fn @wizard.openItem null)}} data-test-cp-new-order-add-item><FaIcon @icon="plus" /><span>{{t "cp.new-order.what.add-another"}}</span></button>
+    {{else}}
+        <Cp::Empty @icon="box" @title={{t "cp.new-order.what.empty-title"}} @text={{t "cp.new-order.what.empty-text"}}>
+            <button type="button" class="cp-btn is-primary" {{on "click" (fn @wizard.openItem null)}} data-test-cp-new-order-add-item><FaIcon @icon="plus" /><span>{{t "cp.new-order.what.add-item"}}</span></button>
+        </Cp::Empty>
+    {{/if}}
+
+    <Cp::NewOrder::Documents @wizard={{@wizard}} />
+</div>

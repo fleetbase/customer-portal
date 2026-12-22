@@ -1,0 +1,9 @@
+<LinkTo @route="portal.orders.details" @model={{this.id}} class="cp-order" data-test-cp-order-card ...attributes>
+    <span class="cp-line"><b class="cp-grow cp-num cp-truncate">{{this.tracking}}</b><Cp::OrderTag @order={{@order}} /></span>
+    <span class="cp-path">
+        <i></i><span class="cp-truncate">{{or this.from (t "cp.order.no-address")}}</span>
+        <i class="is-end"></i><span class="cp-truncate">{{or this.to (t "cp.order.no-address")}}</span>
+    </span>
+    <span class="cp-progress"><i style={{this.progressStyle}}></i></span>
+    <span class="cp-line cp-muted cp-order-meta"><span class="cp-grow cp-truncate">{{this.headline}}</span></span>
+</LinkTo>

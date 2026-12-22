@@ -1,0 +1,29 @@
+<div class="cp-card" data-test-cp-new-order-documents>
+    <h2>{{t "cp.new-order.docs.title"}}</h2>
+    <p class="cp-muted">{{t "cp.new-order.docs.text"}}</p>
+    {{#if this.rows.length}}
+        <div class="cp-no-files">
+            {{#each this.rows as |row|}}
+                <div class="cp-row {{if row.rejected 'is-alert'}}">
+                    <span class="cp-row-icon"><FaIcon @icon={{if row.rejected "triangle-exclamation" "file"}} /></span>
+                    <span class="cp-grow"><b>{{row.name}}</b><small>{{row.detail}}</small></span>
+                    {{#if row.removable}}
+                        <button type="button" class="cp-icon-btn" aria-label={{t "cp.common.remove"}} {{on "click" (fn this.remove row)}}><FaIcon @icon="xmark" @size="sm" /></button>
+                    {{/if}}
+                </div>
+            {{/each}}
+        </div>
+    {{/if}}
+    {{#let (file-queue name="customer-portal-order-files" onFileAdded=(perform this.queueFile)) as |queue|}}
+        <FileDropzone @queue={{queue}} class="cp-no-drop" as |dropzone|>
+            {{#if dropzone.active}}
+                <b>{{t "cp.new-order.docs.drop"}}</b>
+            {{else}}
+                <FileUpload @name="customer-portal-order-files" @for="customer-portal-order-files" @multiple={{true}} @onFileAdded={{perform this.queueFile}}>
+                    <span class="cp-btn is-small" role="button" tabindex="0"><FaIcon @icon="paperclip" /><span>{{t "cp.new-order.docs.add"}}</span></span>
+                </FileUpload>
+                <small class="cp-muted cp-desk-only">{{t "cp.new-order.docs.or-drop"}}</small>
+            {{/if}}
+        </FileDropzone>
+    {{/let}}
+</div>

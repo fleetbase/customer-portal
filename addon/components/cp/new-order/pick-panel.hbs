@@ -1,0 +1,22 @@
+<section class="cp-pick" aria-label={{t "cp.new-order.where.pick-on-map"}} aria-live="polite" data-test-cp-pick-panel>
+    {{#if @pick.isLoading}}
+        <div class="cp-line"><span class="cp-spinner is-small"></span><b class="cp-grow">{{t "cp.new-order.pick.finding"}}</b></div>
+    {{else if @pick.point}}
+        <b data-test-cp-pick-title>{{@pick.title}}</b>
+        <small class="cp-muted">{{if @pick.saved (t "cp.new-order.pick.saved-here" name=(cp-place-label @pick.saved)) (t "cp.new-order.pick.drag")}}</small>
+    {{else}}
+        <b>{{t "cp.new-order.pick.title" stop=@stopName}}</b>
+        <small class="cp-muted">{{t "cp.new-order.pick.help"}}</small>
+    {{/if}}
+    <div class="cp-line is-wrap">
+        {{#if (and @pick.point (not @pick.isLoading))}}
+            {{#if @pick.saved}}
+                <button type="button" class="cp-btn is-small is-primary" {{on "click" (fn @onUse @pick.saved)}} data-test-cp-pick-saved>{{t "cp.new-order.pick.use-saved"}}</button>
+                <button type="button" class="cp-btn is-small" {{on "click" (fn @onUse null)}}>{{t "cp.new-order.pick.address-only"}}</button>
+            {{else}}
+                <button type="button" class="cp-btn is-small is-primary" {{on "click" (fn @onUse null)}} data-test-cp-pick-use>{{t "cp.new-order.pick.use"}}</button>
+            {{/if}}
+        {{/if}}
+        <button type="button" class="cp-btn is-small" {{on "click" @onCancel}} data-test-cp-pick-cancel>{{t "cp.common.cancel"}}</button>
+    </div>
+</section>

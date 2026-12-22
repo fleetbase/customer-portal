@@ -1,5 +1,13 @@
-<div class="flex items-center justify-center min-h-screen px-4 py-12 bg-gray-50 dark:bg-gray-900 sm:px-6 lg:px-8">
-    <div class="w-full max-w-md">
-        {{outlet}}
-    </div>
-</div>
+<Layout::AuthShell @label={{t "cp.auth.label"}} class="cp-auth {{if @model.brand 'has-courier'}}" data-test-cp-auth>
+    {{#if @model.brand}}
+        <div class="cp-auth-courier" data-test-cp-auth-courier>
+            {{#if @model.brand.logo_url}}
+                <img src={{@model.brand.logo_url}} alt="" class="cp-auth-courier-logo" />
+            {{else}}
+                <span class="cp-auth-courier-tile" aria-hidden="true">{{cp-initials @model.brand.name}}</span>
+            {{/if}}
+            <span class="cp-auth-courier-name">{{@model.brand.name}}</span>
+        </div>
+    {{/if}}
+    {{outlet}}
+</Layout::AuthShell>

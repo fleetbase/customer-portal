@@ -1,0 +1,56 @@
+<div class="cp-head">
+    <div class="cp-grow"><h1>{{t "cp.support.title"}}</h1></div>
+    <LinkTo @route="portal.support.new" class="cp-btn is-primary" data-test-cp-new-ticket><FaIcon @icon="plus" /><span>{{t "cp.support.new-ticket"}}</span></LinkTo>
+</div>
+
+{{#if this.failed}}
+    <Cp::Note @tone="critical" @title={{t "cp.support.load-failed"}} @text={{t "cp.support.load-failed-text"}}>
+        <button type="button" class="cp-link" {{on "click" (perform this.load)}}>{{t "cp.common.try-again"}}</button>
+    </Cp::Note>
+{{else if this.isLoading}}
+    <Cp::Skel @kind="table" @cols={{6}} @rows={{4}} />
+{{else if this.rows.length}}
+    <table class="cp-table cp-desk-only" data-test-cp-ticket-table>
+        <thead>
+            <tr>
+                <th scope="col" class="cp-col-24">{{t "cp.support.col.ticket"}}</th>
+                <th scope="col" class="cp-col-16">{{t "cp.support.col.number"}}</th>
+                <th scope="col" class="cp-col-16">{{t "cp.support.col.order"}}</th>
+                <th scope="col" class="cp-col-10">{{t "cp.support.col.priority"}}</th>
+                <th scope="col" class="cp-col-16">{{t "cp.support.col.status"}}</th>
+                <th scope="col" class="cp-col-18">{{t "cp.support.col.updated"}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#each this.rows as |row|}}
+                <tr>
+                    <td title={{row.title}}><LinkTo @route="portal.support.details" @model={{row.id}} class="cp-link">{{row.title}}</LinkTo></td>
+                    <td class="cp-num">{{row.number}}</td>
+                    <td class="cp-num" data-test-cp-ticket-order>
+                        {{#if row.orderId}}
+                            <LinkTo @route="portal.orders.details" @model={{row.orderId}} class="cp-link">{{row.orderLabel}}</LinkTo>
+                        {{else}}
+                            <span class="cp-muted">-</span>
+                        {{/if}}
+                    </td>
+                    <td>{{row.priority}}</td>
+                    <td><span class="cp-tag {{if row.tone (concat 'is-' row.tone)}}">{{row.stateLabel}}</span></td>
+                    <td>{{row.updated}}</td>
+                </tr>
+            {{/each}}
+        </tbody>
+    </table>
+    <div class="cp-card is-flush cp-phone-only">
+        {{#each this.rows as |row|}}
+            <LinkTo @route="portal.support.details" @model={{row.id}} class="cp-row">
+                <span class="cp-row-icon"><FaIcon @icon="comment" /></span>
+                <span class="cp-grow"><b>{{row.title}}</b><small>{{if row.orderId (concat row.orderLabel " · ")}}{{row.updated}}</small></span>
+                <span class="cp-tag {{if row.tone (concat 'is-' row.tone)}}">{{row.stateLabel}}</span>
+            </LinkTo>
+        {{/each}}
+    </div>
+{{else}}
+    <Cp::Empty @icon="comments" @title={{t "cp.support.empty-title"}} @text={{t "cp.support.empty-text"}}>
+        <LinkTo @route="portal.support.new" class="cp-btn is-primary"><FaIcon @icon="plus" /><span>{{t "cp.support.new-ticket"}}</span></LinkTo>
+    </Cp::Empty>
+{{/if}}

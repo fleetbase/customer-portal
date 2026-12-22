@@ -24,7 +24,13 @@ export default class PortalRoute extends Route {
      * @memberof PortalRoute
      */
     async beforeModel(transition) {
-        this.session.requireAuthentication(transition, 'customer-portal.portal-auth.login');
+        this.session.requireAuthentication(transition, () => {
+            // A link from an email opens its page once the customer has signed in.
+            const redirect = transition.intent?.url;
+            const queryParams = redirect && redirect.split('?')[0] !== '/customer-portal' ? { redirect } : {};
+
+            return this.hostRouter.transitionTo('customer-portal.portal-auth.login', { queryParams });
+        });
         this.hookService.execute('customer-portal:portal:before-model', this.session, this.hostRouter, transition);
 
         if (this.session.isAuthenticated) {

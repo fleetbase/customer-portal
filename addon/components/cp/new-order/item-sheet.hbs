@@ -1,0 +1,52 @@
+<Cp::Sheet @flyout={{true}} @title={{if @isNew (t "cp.new-order.item.new-title") (t "cp.new-order.item.edit-title")}} @onClose={{@onClose}} data-test-cp-new-order-item-sheet>
+    <:default>
+    <div class="cp-field">
+        <label for={{this.id "name"}}>{{t "cp.new-order.item.name"}}</label>
+        <span class="cp-input"><input id={{this.id "name"}} value={{this.entity.name}} placeholder={{t "cp.new-order.item.name-placeholder"}} {{on "input" (fn this.update "name")}} data-test-cp-new-order-item-name /></span>
+    </div>
+    <div class="cp-field">
+        <label for={{this.id "type"}}>{{t "cp.new-order.item.type"}}</label>
+        <span class="cp-input cp-no-native-select">
+            <select id={{this.id "type"}} {{on "change" (fn this.update "type")}}>
+                <option value="" selected={{not this.entity.type}}>{{t "cp.new-order.item.choose-type"}}</option>
+                {{#each this.types as |type|}}
+                    <option value={{type.value}} selected={{eq type.value this.entity.type}}>{{type.label}}</option>
+                {{/each}}
+            </select>
+            <FaIcon @icon="chevron-down" @size="sm" />
+        </span>
+    </div>
+    <div class="cp-field">
+        <label for={{this.id "description"}}>{{t "cp.new-order.item.description"}} <em>{{t "cp.common.optional"}}</em></label>
+        <textarea id={{this.id "description"}} class="cp-textarea cp-no-short" placeholder={{t "cp.new-order.item.description-placeholder"}} {{on "input" (fn this.update "description")}}>{{this.entity.description}}</textarea>
+    </div>
+    <div class="cp-line is-end">
+        <div class="cp-field cp-grow">
+            <label for={{this.id "weight"}}>{{t "cp.new-order.item.weight"}} <em>{{t "cp.common.optional"}}</em></label>
+            <span class="cp-input"><input id={{this.id "weight"}} type="number" inputmode="decimal" min="0" step="any" placeholder="0" value={{this.entity.weight}} {{on "input" (fn this.update "weight")}} /></span>
+        </div>
+        <div class="cp-seg cp-no-unit" role="group" aria-label={{t "cp.new-order.item.weight-unit"}}>
+            {{#each this.weightUnits as |unit|}}
+                <button type="button" aria-pressed={{if (eq unit this.entity.weight_unit) "true" "false"}} {{on "click" (fn this.choose "weight_unit" unit)}}>{{unit}}</button>
+            {{/each}}
+        </div>
+    </div>
+    <div class="cp-field">
+        <span class="cp-label">{{t "cp.new-order.item.size"}} <em>{{t "cp.common.optional"}}</em></span>
+        <div class="cp-line">
+            {{#each this.sides as |side|}}
+                <span class="cp-input"><input type="number" inputmode="decimal" min="0" step="any" aria-label={{side.label}} placeholder={{side.label}} value={{get this.entity side.key}} {{on "input" (fn this.update side.key)}} /></span>
+            {{/each}}
+        </div>
+        <div class="cp-seg cp-no-size-unit" role="group" aria-label={{t "cp.new-order.item.size-unit"}}>
+            {{#each this.dimensionUnits as |unit|}}
+                <button type="button" aria-pressed={{if (eq unit this.entity.dimensions_unit) "true" "false"}} {{on "click" (fn this.choose "dimensions_unit" unit)}}>{{unit}}</button>
+            {{/each}}
+        </div>
+    </div>
+    </:default>
+    <:footer>
+        <button type="button" class="cp-btn" {{on "click" @onClose}}>{{t "cp.common.cancel"}}</button>
+        <button type="button" class="cp-btn is-primary" {{on "click" this.save}} data-test-cp-new-order-save-item>{{t "cp.new-order.item.save"}}</button>
+    </:footer>
+</Cp::Sheet>

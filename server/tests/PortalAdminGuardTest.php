@@ -83,3 +83,10 @@ test('the organization settings routes are registered behind the admin guard', f
         expect($routes)->toContain($route . "->middleware(Fleetbase\\CustomerPortal\\Http\\Middleware\\PortalAdminGuard::class . ':" . $action . "')");
     }
 });
+
+test('converting any contact is for console users, and customers cannot list the contacts of the organization', function () {
+    $routes = file_get_contents(__DIR__ . '/../src/routes.php');
+
+    expect($routes)->toContain("post('contacts/{contact}/convert-to-vendor', 'CustomerConversionController@convertContactToVendor')->middleware(Fleetbase\\CustomerPortal\\Http\\Middleware\\PortalAdminGuard::class . ':update')")
+        ->and($routes)->not->toContain('personnel-candidates');
+});

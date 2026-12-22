@@ -1,0 +1,19 @@
+<div class="cp-line cp-orders-search" ...attributes>
+    <div class="cp-input cp-grow">
+        <FaIcon @icon="magnifying-glass" />
+        <input type="search" aria-label={{t "cp.orders.search-label"}} placeholder={{t "cp.orders.search-placeholder"}} value={{@query}} {{on "input" @onInput}} data-test-cp-orders-search />
+        {{#if @query}}
+            <button type="button" class="cp-icon-btn cp-orders-clear" aria-label={{t "cp.common.clear"}} {{on "click" @onClear}}><FaIcon @icon="xmark" /></button>
+        {{/if}}
+    </div>
+    {{#if @onFilter}}
+        <button type="button" class="cp-btn" aria-label={{t "cp.orders.filter"}} {{on "click" @onFilter}} data-test-cp-orders-filter>
+            <FaIcon @icon="filter" />
+            <span class="cp-desk-only">{{t "cp.orders.filter"}}</span>
+            {{#if @filterCount}}<span class="cp-orders-count">{{@filterCount}}</span>{{/if}}
+        </button>
+    {{/if}}
+    <button type="button" class="cp-btn" aria-label={{if @isMap (t "cp.orders.show-list") (t "cp.orders.show-map")}} {{on "click" @onToggleView}} data-test-cp-orders-view>
+        <FaIcon @icon={{if @isMap "list" "map"}} />
+    </button>
+</div>

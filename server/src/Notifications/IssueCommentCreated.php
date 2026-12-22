@@ -4,7 +4,6 @@ namespace Fleetbase\CustomerPortal\Notifications;
 
 use Fleetbase\FleetOps\Models\Issue;
 use Fleetbase\Models\Comment;
-use Fleetbase\Models\Setting;
 use Fleetbase\Support\Utils;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,10 +44,8 @@ class IssueCommentCreated extends Notification implements ShouldQueue
 
     protected function customerPortalUrl(): string
     {
-        $customerPortalConfig = Setting::lookupForCompany($this->issue->company_uuid, 'customer-portal-config', []);
-        $accessUrlSlug        = data_get($customerPortalConfig, 'accessUrlSlug', 'customer-portal');
-
-        return Utils::consoleUrl(trim($accessUrlSlug, '/') . '/support/' . $this->issue->public_id);
+        // The portal's own path: `/customer-access/{slug}` only opens its home page.
+        return Utils::consoleUrl('customer-portal/support/' . $this->issue->public_id);
     }
 
     protected function operatorConsoleUrl(): string

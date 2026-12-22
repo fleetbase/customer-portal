@@ -6,7 +6,7 @@ export default buildRoutes(function () {
         this.route('two-fa');
         this.route('verification');
         this.route('forgot-password');
-        this.route('reset-password');
+        this.route('reset-password', { path: '/reset-password/:id' });
     });
     this.route('portal', { path: '/' }, function () {
         this.route('home', { path: '/' });
@@ -24,6 +24,7 @@ export default buildRoutes(function () {
             this.route('new');
             this.route('details', { path: '/:id' });
         });
+        this.route('more');
         this.route('documents');
         this.route('address-book');
         this.route('notifications');
