@@ -6,6 +6,14 @@
             {{#if this.email}}{{t "cp.notifications.sent-to" email=this.email}}{{else}}{{t "cp.notifications.saves-itself"}}{{/if}}
             {{t "cp.notifications.who"}}
         </p>
+        {{#if this.failed}}
+            <Cp::Note @tone="critical" @title={{t "cp.notifications.load-failed"}} @text={{t "cp.notifications.load-failed-text"}}>
+                <button type="button" class="cp-link" {{on "click" (perform this.load)}}>{{t "cp.common.try-again"}}</button>
+            </Cp::Note>
+        {{else if (not this.isLoaded)}}
+            <Cp::Skel @kind="toggles" @rows={{6}} />
+            <Cp::Skel @kind="toggles" @rows={{2}} />
+        {{else}}
         {{#each this.groups as |group|}}
             <section class="cp-card" aria-labelledby="cp-notif-{{group.key}}">
                 <div class="cp-card-head"><h2 id="cp-notif-{{group.key}}">{{group.title}}</h2></div>
@@ -16,5 +24,6 @@
                 </div>
             </section>
         {{/each}}
+        {{/if}}
     </div>
 </main>

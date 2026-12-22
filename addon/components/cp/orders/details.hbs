@@ -1,6 +1,6 @@
 <div class="cp-od" data-test-cp-order-details>
     <div class="cp-od-map">
-        <Cp::Map @pins={{this.pins}} @route={{this.road}} @driver={{this.driver}} @planned={{not this.live}} @interactive={{true}} @padding={{array 70 40 50 40}} />
+        <Cp::Map @pins={{this.pins}} @route={{this.road}} @driver={{this.driver}} @interactive={{true}} @padding={{array 70 40 50 40}} />
         <div class="cp-od-top">
             <LinkTo @route="portal.orders.index" class="cp-icon-btn is-chrome" aria-label={{t "cp.orders.d.back"}}><FaIcon @icon="chevron-left" /></LinkTo>
             <button type="button" class="cp-icon-btn is-chrome" aria-label={{t "cp.orders.d.centre"}} {{on "click" this.centreMap}}><FaIcon @icon="crosshairs" /></button>

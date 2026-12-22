@@ -6,7 +6,7 @@
             <button type="button" class="cp-link" {{on "click" (perform this.load)}}>{{t "cp.common.try-again"}}</button>
         </Cp::Note>
     {{else if this.isLoading}}
-        <Cp::Skel @rows={{5}} />
+        <Cp::Skel @kind="list" @rows={{5}} />
     {{else if (not this.documents.length)}}
         <Cp::Empty @icon="folder-open" @title={{t "cp.documents.empty-title"}} @text={{t "cp.documents.empty-text"}} />
     {{else}}

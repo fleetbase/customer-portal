@@ -233,10 +233,16 @@ export default class PortalOrdersIndexController extends Controller {
             .map((point) => valueFor(point, 'coordinates') ?? point)
             .filter((point) => Array.isArray(point) && point.length === 2)
             .map(([lat, lng]) => [Number(lat), Number(lng)]);
-        if (road.length > 1) return road;
-        return orderStops(selected)
-            .map((stop) => placeCoordinates(stop.place))
-            .filter(Boolean);
+        return road;
+    }
+
+    /** The stops the map finds a road through when the tracker has none: the selected order's, never every pin's. */
+    get mapStops() {
+        return this.selectedOrder
+            ? orderStops(this.selectedOrder)
+                  .map((stop) => placeCoordinates(stop.place))
+                  .filter(Boolean)
+            : [];
     }
 
     @action onSearchInput(event) {

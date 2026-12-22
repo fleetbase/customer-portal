@@ -71,6 +71,8 @@ Route::prefix(config('customer-portal.api.routing.prefix', 'customer-portal'))->
                                 $router->post('service-quotes/stripe-checkout-session', 'ServiceQuoteController@createStripeCheckoutSession');
                                 $router->get('service-quotes/stripe-checkout-session', 'ServiceQuoteController@getStripeCheckoutSessionStatus');
                                 $router->get('payments/config', 'PaymentController@config');
+                                $router->get('map/config', 'MapController@config');
+                                $router->get('map/reverse', 'MapController@reverse');
                                 $router->get('places/search', 'PlaceController@search');
                                 $router->get('places/lookup', 'PlaceController@lookup');
                                 $router->post('places', 'PlaceController@create');

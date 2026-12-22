@@ -8,7 +8,7 @@
         </div>
         <div class="cp-field">
             <label for="cp-convert-email">{{t "cp.account.billing-email"}}</label>
-            <span class="cp-input"><input id="cp-convert-email" type="email" autocomplete="email" value={{this.email}} {{on "input" (fn this.update "email")}} /></span>
+            <span class="cp-input"><input id="cp-convert-email" placeholder={{t "cp.eg.email"}} type="email" autocomplete="email" value={{this.email}} {{on "input" (fn this.update "email")}} /></span>
         </div>
         <div class="cp-field">
             <span class="cp-label">{{t "cp.account.phone"}}</span>

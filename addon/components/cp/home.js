@@ -158,6 +158,22 @@ export default class CpHomeComponent extends Component {
             .find((order) => new Date(valueFor(order, 'scheduled_at')) >= new Date(Date.now() - 3600 * 1000));
     }
 
+    /* Booked, its time has come or none was set, and no driver has it yet. */
+    get waitingOrder() {
+        return this.nextScheduled ? null : (this.orders.find((order) => orderStage(order) === 'scheduled') ?? null);
+    }
+
+    get waitingId() {
+        return orderIdentifier(this.waitingOrder);
+    }
+
+    get waitingText() {
+        const stops = orderStops(this.waitingOrder);
+        const place = stops.length ? stops[stops.length - 1].label : null;
+        const at = valueFor(this.waitingOrder, 'scheduled_at');
+        return [place ? this.intl.t('cp.home.to-place', { place }) : null, at ? this.customerPortalFormat.dayTime(at) : null].filter(Boolean).join(', ');
+    }
+
     get nextDeliveryText() {
         const next = this.nextScheduled;
         return next ? this.intl.t('cp.home.next-delivery', { when: this.customerPortalFormat.when(valueFor(next, 'scheduled_at')) }) : this.intl.t('cp.home.nothing-booked');

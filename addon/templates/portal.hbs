@@ -44,7 +44,7 @@
         <div class="cp-menu" role="menu" aria-label={{t "cp.menu.account-menu"}} {{on "click" this.closeMenuOnPick}} {{on "keydown" this.menuKey}} data-test-cp-menu>
             <div class="cp-menu-who">
                 <b>{{this.currentUser.name}}</b>
-                <small>{{this.accountName}}</small>
+                {{#unless (eq this.accountName this.currentUser.name)}}<small>{{this.accountName}}</small>{{/unless}}
             </div>
             <LinkTo @route="portal.address-book" class="cp-row" role="menuitem"><span class="cp-row-icon"><FaIcon @icon="address-book" /></span><span class="cp-grow"><b>{{t "cp.nav.address-book"}}</b></span></LinkTo>
             <LinkTo @route="portal.notifications" class="cp-row" role="menuitem"><span class="cp-row-icon"><FaIcon @icon="bell" /></span><span class="cp-grow"><b>{{t "cp.nav.notifications"}}</b></span></LinkTo>

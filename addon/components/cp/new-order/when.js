@@ -45,7 +45,7 @@ export default class CpNewOrderWhenComponent extends Component {
     }
 
     get podMethods() {
-        return ['scan', 'signature', 'photo'].map((value) => ({ value, label: this.intl.t(`cp.new-order.when.pod.${value}`) }));
+        return ['scan', 'signature', 'photo'].map((value) => ({ value, label: this.intl.t(`cp.new-order.when.pod-method.${value}`) }));
     }
 
     get groups() {

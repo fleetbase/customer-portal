@@ -96,7 +96,7 @@ export default class PortalSupportDetailsController extends Controller {
     }
 
     get orderId() {
-        return this.order ? orderIdentifier(this.order) : (this.issue?.meta?.order_uuid ?? null);
+        return this.order ? orderIdentifier(this.order) : null;
     }
 
     get orderLabel() {

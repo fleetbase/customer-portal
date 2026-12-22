@@ -1,5 +1,32 @@
-<div class="cp-card" aria-busy="true" aria-label={{t "cp.common.loading"}} ...attributes>
-    {{#each this.rows as |row|}}
-        <div class="cp-skel"><i style={{row.a}}></i><i style={{row.b}}></i></div>
-    {{/each}}
-</div>
+{{#if (eq this.kind "table")}}
+    <div class="cp-skel-table cp-desk-only" aria-busy="true" role="status" aria-label={{t "cp.common.loading"}} ...attributes>
+        {{#each this.rows as |row|}}
+            <div>{{#each row.cells as |style|}}<span><i class="cp-bone" style={{style}}></i></span>{{/each}}</div>
+        {{/each}}
+    </div>
+    <Cp::Skel @kind="list" @rows={{@rows}} class="cp-phone-only" />
+{{else if (eq this.kind "list")}}
+    <div class="cp-card is-flush" aria-busy="true" role="status" aria-label={{t "cp.common.loading"}} ...attributes>
+        {{#each this.rows as |row|}}
+            <div class="cp-row"><i class="cp-bone is-icon"></i><span class="cp-skel cp-grow"><i class="cp-bone" style={{row.a}}></i><i class="cp-bone is-thin" style={{row.b}}></i></span></div>
+        {{/each}}
+    </div>
+{{else if (eq this.kind "form")}}
+    <div class="cp-stack" aria-busy="true" role="status" aria-label={{t "cp.common.loading"}} ...attributes>
+        {{#each this.rows as |row|}}
+            <div class="cp-skel"><i class="cp-bone is-thin" style={{row.b}}></i><i class="cp-bone is-field"></i></div>
+        {{/each}}
+    </div>
+{{else if (eq this.kind "toggles")}}
+    <div class="cp-card" aria-busy="true" role="status" aria-label={{t "cp.common.loading"}} ...attributes>
+        {{#each this.rows as |row|}}
+            <div class="cp-line cp-skel-toggle"><span class="cp-grow"><i class="cp-bone" style={{row.b}}></i></span><i class="cp-bone is-toggle"></i></div>
+        {{/each}}
+    </div>
+{{else}}
+    <div class="cp-card" aria-busy="true" role="status" aria-label={{t "cp.common.loading"}} ...attributes>
+        {{#each this.rows as |row|}}
+            <div class="cp-skel"><i class="cp-bone" style={{row.a}}></i><i class="cp-bone is-thin" style={{row.b}}></i></div>
+        {{/each}}
+    </div>
+{{/if}}

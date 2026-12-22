@@ -22,6 +22,7 @@ const FIELDS = ['uuid', 'public_id', 'name', 'street1', 'street2', 'neighborhood
 export default class CpSettingsPlaceSheetComponent extends Component {
     @service fetch;
     @service intl;
+    @service customerPortalMap;
 
     formId = `${guidFor(this)}-place`;
 
@@ -78,9 +79,18 @@ export default class CpSettingsPlaceSheetComponent extends Component {
         this.data = { ...this.data, phone };
     }
 
-    /** The pin was dragged, or the map tapped: those are the place's coordinates now. */
-    @action movePin(pin, [latitude, longitude]) {
+    /**
+     * The pin was dragged, or the map tapped: those are the place's coordinates now. A form
+     * without a street gets the address that is there.
+     */
+    @action async movePin(pin, [latitude, longitude]) {
         this.data = { ...this.data, latitude: String(latitude), longitude: String(longitude) };
+        if (this.data.street1) return;
+        const { address } = await this.customerPortalMap.placeAt([latitude, longitude]);
+        const isStillThere = this.data.latitude === String(latitude) && this.data.longitude === String(longitude);
+        if (address && isStillThere && !this.data.street1 && !this.isDestroying) {
+            this.pick(address);
+        }
     }
 
     @action toggleCoordinates() {

@@ -8,7 +8,7 @@
 
     {{#if this.loadOrders.isRunning}}
         <div class="cp-skel-block cp-home-map-skel"></div>
-        <Cp::Skel @rows={{3}} />
+        <Cp::Skel @kind="table" @cols={{6}} @rows={{4}} />
     {{else if this.isNewCustomer}}
         <div class="cp-card">
             <Cp::Empty @bare={{true}} @icon="truck" @title={{t "cp.home.first-title"}} @text={{t "cp.home.first-text"}}>
@@ -50,7 +50,13 @@
                             </section>
                         {{else}}
                             <div class="cp-stack">
-                                <Cp::Note @icon="calendar" @title={{t "cp.home.nothing-today"}} @text={{this.nextDeliveryText}} />
+                                {{#if this.waitingOrder}}
+                                    <Cp::Note @icon="calendar" @title={{t "cp.home.waiting-title"}} @text={{this.waitingText}} data-test-cp-home-waiting>
+                                        <LinkTo @route="portal.orders.details" @model={{this.waitingId}} class="cp-link">{{t "cp.home.follow"}}</LinkTo>
+                                    </Cp::Note>
+                                {{else}}
+                                    <Cp::Note @icon="calendar" @title={{t "cp.home.nothing-today"}} @text={{this.nextDeliveryText}} />
+                                {{/if}}
                                 <LinkTo @route="portal.orders.new" class="cp-btn is-primary is-full cp-home-quiet-new"><FaIcon @icon="plus" /><span>{{t "cp.nav.new-order"}}</span></LinkTo>
                             </div>
                         {{/if}}

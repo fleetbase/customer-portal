@@ -106,10 +106,10 @@ class PlaceController extends Controller
         $place->fill($input);
 
         if ($place->location instanceof Point && $place->location->getLat() === 0.0 && $place->location->getLng() === 0.0 && $street1) {
-            $geocoded = Geocoder::geocode($place->toAddressString(['name']))->get()->first();
+            $geocoded = PlaceSearch::geocode($place->toAddressString(['name']))->first();
 
-            if ($geocoded) {
-                $place->fillWithGoogleAddress($geocoded);
+            if ($geocoded?->location instanceof Point) {
+                $place->location = $geocoded->location;
             }
         }
 

@@ -1,4 +1,4 @@
-<Cp::Sheet @title={{or @title (if this.isEditing (t "cp.places.edit-title") (t "cp.places.new-title"))}} @onClose={{this.cancel}} data-test-cp-place-sheet>
+<Cp::Sheet @flyout={{@flyout}} @title={{or @title (if this.isEditing (t "cp.places.edit-title") (t "cp.places.new-title"))}} @onClose={{this.cancel}} data-test-cp-place-sheet>
     <:default>
     <form class="cp-stack" id={{this.formId}} aria-label={{t "cp.places.title"}} {{on "submit" this.submit}}>
         <div class="cp-field">
@@ -42,48 +42,48 @@
         <div class="cp-g2">
             <div class="cp-field">
                 <label for="{{this.formId}}-unit">{{t "cp.places.unit"}} <em>{{t "cp.common.optional"}}</em></label>
-                <span class="cp-input"><input id="{{this.formId}}-unit" type="text" value={{this.data.street2}} {{on "input" (fn this.update "street2")}} /></span>
+                <span class="cp-input"><input id="{{this.formId}}-unit" type="text" placeholder={{t "cp.places.eg.unit"}} value={{this.data.street2}} {{on "input" (fn this.update "street2")}} /></span>
             </div>
             <div class="cp-field">
                 <label for="{{this.formId}}-building">{{t "cp.places.building"}} <em>{{t "cp.common.optional"}}</em></label>
-                <span class="cp-input"><input id="{{this.formId}}-building" type="text" value={{this.data.building}} {{on "input" (fn this.update "building")}} /></span>
+                <span class="cp-input"><input id="{{this.formId}}-building" type="text" placeholder={{t "cp.places.eg.building"}} value={{this.data.building}} {{on "input" (fn this.update "building")}} /></span>
             </div>
         </div>
         <div class="cp-g2">
             <div class="cp-field">
                 <label for="{{this.formId}}-hood">{{t "cp.places.neighbourhood"}} <em>{{t "cp.common.optional"}}</em></label>
-                <span class="cp-input"><input id="{{this.formId}}-hood" type="text" value={{this.data.neighborhood}} {{on "input" (fn this.update "neighborhood")}} /></span>
+                <span class="cp-input"><input id="{{this.formId}}-hood" type="text" placeholder={{t "cp.places.eg.neighbourhood"}} value={{this.data.neighborhood}} {{on "input" (fn this.update "neighborhood")}} /></span>
             </div>
             <div class="cp-field">
                 <label for="{{this.formId}}-code">{{t "cp.places.access-code"}} <em>{{t "cp.common.optional"}}</em></label>
-                <span class="cp-input"><input id="{{this.formId}}-code" type="text" autocomplete="off" value={{this.data.security_access_code}} {{on "input" (fn this.update "security_access_code")}} /></span>
+                <span class="cp-input"><input id="{{this.formId}}-code" type="text" placeholder={{t "cp.places.eg.access-code"}} autocomplete="off" value={{this.data.security_access_code}} {{on "input" (fn this.update "security_access_code")}} /></span>
             </div>
         </div>
         <div class="cp-g2">
             <div class="cp-field">
                 <label for="{{this.formId}}-postcode">{{t "cp.places.postcode"}}</label>
-                <span class="cp-input"><input id="{{this.formId}}-postcode" type="text" autocomplete="postal-code" value={{this.data.postal_code}} {{on "input" (fn this.update "postal_code")}} /></span>
+                <span class="cp-input"><input id="{{this.formId}}-postcode" type="text" placeholder={{t "cp.places.eg.postcode"}} autocomplete="postal-code" value={{this.data.postal_code}} {{on "input" (fn this.update "postal_code")}} /></span>
             </div>
             <div class="cp-field">
                 <label for="{{this.formId}}-city">{{t "cp.places.city"}}</label>
-                <span class="cp-input"><input id="{{this.formId}}-city" type="text" autocomplete="address-level2" value={{this.data.city}} {{on "input" (fn this.update "city")}} /></span>
+                <span class="cp-input"><input id="{{this.formId}}-city" type="text" placeholder={{t "cp.places.eg.city"}} autocomplete="address-level2" value={{this.data.city}} {{on "input" (fn this.update "city")}} /></span>
             </div>
         </div>
         <div class="cp-g2">
             <div class="cp-field">
                 <label for="{{this.formId}}-state">{{t "cp.places.state"}} <em>{{t "cp.common.optional"}}</em></label>
-                <span class="cp-input"><input id="{{this.formId}}-state" type="text" autocomplete="address-level1" value={{this.data.province}} {{on "input" (fn this.update "province")}} /></span>
+                <span class="cp-input"><input id="{{this.formId}}-state" type="text" placeholder={{t "cp.places.eg.state"}} autocomplete="address-level1" value={{this.data.province}} {{on "input" (fn this.update "province")}} /></span>
             </div>
             <div class="cp-field">
                 <span class="cp-label">{{t "cp.places.country"}}</span>
-                <CountrySelect @value={{this.data.country}} @onChange={{this.setCountry}} @renderInPlace={{true}} aria-label={{t "cp.places.country"}} />
+                <CountrySelect @value={{this.data.country}} @onChange={{this.setCountry}} @renderInPlace={{true}} @placeholder={{t "cp.places.choose-country"}} aria-label={{t "cp.places.country"}} />
             </div>
         </div>
 
         <div class="cp-field">
             <span class="cp-label">{{t "cp.places.pin"}}</span>
             <div class="cp-place-pin">
-                <Cp::Map @pins={{this.pins}} @center={{this.center}} @interactive={{true}} @onPinMove={{this.movePin}} @label={{t "cp.places.pin-map"}} data-test-cp-place-map />
+                <Cp::Map @pins={{this.pins}} @center={{this.center}} @interactive={{true}} @switchable={{false}} @onPinMove={{this.movePin}} @label={{t "cp.places.pin-map"}} data-test-cp-place-map />
                 {{#unless this.pins.length}}
                     <span class="cp-place-pin-empty">{{t "cp.places.no-pin"}}</span>
                 {{/unless}}

@@ -7,28 +7,26 @@ import { inject as service } from '@ember/service';
  * `service_quote`, and the order is sent then.
  */
 export default class PortalOrdersNewRoute extends Route {
-    @service customerPortalOrderActions;
     @service customerPortalOrderCreation;
 
     queryParams = {
         from: { refreshModel: true },
     };
 
-    async model({ from }) {
-        const orders = this.customerPortalOrderActions;
-        const [orderConfigs, places, recentOrders, copyFrom] = await Promise.all([
-            orders.loadOrderConfigs.perform(),
-            orders.loadPlaces.perform().catch(() => []),
-            orders.loadOrders.perform({ limit: 3 }).catch(() => []),
-            from ? orders.loadOrder.perform(from).catch(() => null) : null,
-        ]);
-        this.customerPortalOrderCreation.start(orderConfigs ?? []);
-        return { orderConfigs: orderConfigs ?? [], places: places ?? [], recentOrders: recentOrders ?? [], copyFrom };
+    model({ from }) {
+        return { from };
+    }
+
+    setupController(controller, model) {
+        super.setupController(controller, model);
+        controller.load.perform();
     }
 
     resetController(controller, isExiting) {
         if (isExiting) {
+            controller.load.cancelAll();
             controller.from = null;
+            controller.start = null;
             this.customerPortalOrderCreation.reset();
         }
     }

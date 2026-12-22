@@ -21,11 +21,11 @@
             <div class="cp-g2">
                 <div class="cp-field">
                     <label for="cp-account-name">{{t "cp.account.name"}}</label>
-                    <span class="cp-input"><input id="cp-account-name" type="text" autocomplete="name" value={{this.form.name}} {{on "input" (fn this.update "name")}} /></span>
+                    <span class="cp-input"><input id="cp-account-name" placeholder={{t "cp.eg.name"}} type="text" autocomplete="name" value={{this.form.name}} {{on "input" (fn this.update "name")}} /></span>
                 </div>
                 <div class="cp-field">
                     <label for="cp-account-email">{{t "cp.account.email"}}</label>
-                    <span class="cp-input"><input id="cp-account-email" type="email" autocomplete="email" value={{this.form.email}} {{on "input" (fn this.update "email")}} /></span>
+                    <span class="cp-input"><input id="cp-account-email" placeholder={{t "cp.eg.email"}} type="email" autocomplete="email" value={{this.form.email}} {{on "input" (fn this.update "email")}} /></span>
                 </div>
             </div>
             <div class="cp-g2">
@@ -72,7 +72,7 @@
         <form class="cp-stack" id="cp-account-confirm" aria-label={{t "cp.account.confirm-title"}} {{on "submit" this.confirmEmail}}>
             <div class="cp-field">
                 <label for="cp-account-confirm-password">{{t "cp.account.password"}}</label>
-                <span class="cp-input {{if this.confirmError 'is-invalid'}}"><input id="cp-account-confirm-password" type="password" autocomplete="current-password" value={{this.confirmPassword}} {{on "input" this.setConfirmPassword}} /></span>
+                <span class="cp-input {{if this.confirmError 'is-invalid'}}"><input id="cp-account-confirm-password" placeholder={{t "cp.eg.current-password"}} type="password" autocomplete="current-password" value={{this.confirmPassword}} {{on "input" this.setConfirmPassword}} /></span>
                 {{#if this.confirmError}}<small class="is-error">{{this.confirmError}}</small>{{else}}<small>{{t "cp.account.confirm-help"}}</small>{{/if}}
             </div>
         </form>
@@ -90,19 +90,19 @@
         <form class="cp-stack" id="cp-account-pass" aria-label={{t "cp.account.change-password"}} {{on "submit" (perform this.changePassword)}}>
             <div class="cp-field">
                 <label for="cp-pass-current">{{t "cp.account.current-password"}}</label>
-                <span class="cp-input {{if this.passwordError 'is-invalid'}}"><input id="cp-pass-current" type="password" autocomplete="current-password" value={{this.currentPassword}} {{on "input" (fn this.setPasswordField "currentPassword")}} /></span>
+                <span class="cp-input {{if this.passwordError 'is-invalid'}}"><input id="cp-pass-current" placeholder={{t "cp.eg.current-password"}} type="password" autocomplete="current-password" value={{this.currentPassword}} {{on "input" (fn this.setPasswordField "currentPassword")}} /></span>
                 {{#if this.passwordError}}<small class="is-error" role="alert">{{this.passwordError}}</small>{{/if}}
             </div>
             <div class="cp-field">
                 <label for="cp-pass-new">{{t "cp.account.new-password"}}</label>
                 <span class="cp-input">
-                    <input id="cp-pass-new" type={{if this.showPassword "text" "password"}} autocomplete="new-password" value={{this.newPassword}} {{on "input" (fn this.setPasswordField "newPassword")}} />
+                    <input id="cp-pass-new" placeholder={{t "cp.eg.new-password"}} type={{if this.showPassword "text" "password"}} autocomplete="new-password" value={{this.newPassword}} {{on "input" (fn this.setPasswordField "newPassword")}} />
                     <button type="button" class="cp-link cp-link-small" {{on "click" this.toggleShowPassword}}>{{if this.showPassword (t "cp.account.hide") (t "cp.account.show")}}</button>
                 </span>
             </div>
             <div class="cp-field">
                 <label for="cp-pass-again">{{t "cp.account.again"}}</label>
-                <span class="cp-input {{if this.mismatch 'is-invalid'}}"><input id="cp-pass-again" type={{if this.showPassword "text" "password"}} autocomplete="new-password" value={{this.newPasswordConfirmation}} {{on "input" (fn this.setPasswordField "newPasswordConfirmation")}} /></span>
+                <span class="cp-input {{if this.mismatch 'is-invalid'}}"><input id="cp-pass-again" placeholder={{t "cp.eg.new-password-again"}} type={{if this.showPassword "text" "password"}} autocomplete="new-password" value={{this.newPasswordConfirmation}} {{on "input" (fn this.setPasswordField "newPasswordConfirmation")}} /></span>
                 {{#if this.mismatch}}<small class="is-error">{{t "cp.account.mismatch"}}</small>{{/if}}
             </div>
             <ul class="cp-rules" aria-label={{t "cp.account.rules"}}>

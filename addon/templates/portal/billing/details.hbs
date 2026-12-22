@@ -76,7 +76,7 @@
                         </dl>
                         <div class="cp-field">
                             <label for="cp-invoice-reference">{{t "cp.billing.invoice.your-reference"}} <em>{{t "cp.common.optional"}}</em></label>
-                            <span class="cp-input"><input id="cp-invoice-reference" type="text" value={{this.reference}} {{on "input" this.setReference}} /></span>
+                            <span class="cp-input"><input id="cp-invoice-reference" placeholder={{t "cp.eg.reference"}} type="text" value={{this.reference}} {{on "input" this.setReference}} /></span>
                         </div>
                     {{/unless}}
                     <div class="cp-line is-wrap">

@@ -1,4 +1,4 @@
-<Cp::Sheet @title={{if @isNew (t "cp.new-order.item.new-title") (t "cp.new-order.item.edit-title")}} @onClose={{@onClose}} data-test-cp-new-order-item-sheet>
+<Cp::Sheet @flyout={{true}} @title={{if @isNew (t "cp.new-order.item.new-title") (t "cp.new-order.item.edit-title")}} @onClose={{@onClose}} data-test-cp-new-order-item-sheet>
     <:default>
     <div class="cp-field">
         <label for={{this.id "name"}}>{{t "cp.new-order.item.name"}}</label>
@@ -23,7 +23,7 @@
     <div class="cp-line is-end">
         <div class="cp-field cp-grow">
             <label for={{this.id "weight"}}>{{t "cp.new-order.item.weight"}} <em>{{t "cp.common.optional"}}</em></label>
-            <span class="cp-input"><input id={{this.id "weight"}} type="number" inputmode="decimal" min="0" step="any" value={{this.entity.weight}} {{on "input" (fn this.update "weight")}} /></span>
+            <span class="cp-input"><input id={{this.id "weight"}} type="number" inputmode="decimal" min="0" step="any" placeholder="0" value={{this.entity.weight}} {{on "input" (fn this.update "weight")}} /></span>
         </div>
         <div class="cp-seg cp-no-unit" role="group" aria-label={{t "cp.new-order.item.weight-unit"}}>
             {{#each this.weightUnits as |unit|}}

@@ -6,7 +6,7 @@
             <button type="button" class="cp-link" {{on "click" (perform this.load)}}>{{t "cp.common.try-again"}}</button>
         </Cp::Note>
     {{else if this.isLoading}}
-        <Cp::Skel @rows={{5}} />
+        <Cp::Skel @kind="table" @cols={{5}} @rows={{5}} />
     {{else if (not this.hasInvoices)}}
         <Cp::Empty
             @icon="file-invoice-dollar"

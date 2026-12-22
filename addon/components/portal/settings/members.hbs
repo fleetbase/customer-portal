@@ -10,7 +10,7 @@
 
         {{#if this.isCompanyAccount}}
             {{#if this.loadPersonnel.isRunning}}
-                <Cp::Skel @rows={{3}} />
+                <Cp::Skel @kind="table" @cols={{4}} @rows={{3}} />
             {{else if this.loadError}}
                 <Cp::Note @tone="critical" @title={{t "cp.members.load-error"}} @text={{t "cp.members.load-error-text"}}>
                     <button type="button" class="cp-link" {{on "click" (perform this.loadPersonnel)}}>{{t "cp.common.try-again"}}</button>

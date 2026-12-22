@@ -34,6 +34,23 @@ export default class PortalNotificationsController extends Controller {
 
     @tracked preferences = { ...DEFAULT_PREFERENCES };
 
+    @tracked isLoaded = false;
+    @tracked failed = false;
+
+    @restartableTask *load() {
+        this.isLoaded = false;
+        this.failed = false;
+        try {
+            const response = yield this.fetch.get('notification-preferences', {}, { namespace: 'customer-portal/int/v1' });
+            const saved = Array.isArray(response?.preferences) ? {} : (response?.preferences ?? {});
+            this.preferences = { ...DEFAULT_PREFERENCES, ...saved };
+            this.isLoaded = true;
+        } catch {
+            // Showing the defaults here would save them over the person's own choices.
+            this.failed = true;
+        }
+    }
+
     get email() {
         return this.customerSession.get('email') || this.currentUser.email;
     }

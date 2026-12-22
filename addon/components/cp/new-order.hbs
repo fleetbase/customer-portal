@@ -1,6 +1,6 @@
 <main class="cp-main {{if this.isWizard 'is-full'}}" data-test-cp-new-order>
     {{#if this.isWizard}}
-        <div class="cp-no">
+        <div class="cp-no {{if this.pick 'is-picking'}}">
             <div class="cp-no-panel">
                 <div class="cp-no-top">
                     <div class="cp-line">
@@ -23,7 +23,7 @@
                         {{#each this.stepBars as |bar|}}<i class={{if bar.on "is-on"}}></i>{{/each}}
                     </div>
                 </div>
-                <div class="cp-no-body">
+                <div class="cp-no-body {{if this.isGoingBack 'is-back'}}">
                     <h1 class="cp-no-title">{{this.stepTitle}}</h1>
                     {{#if (eq this.step "where")}}
                         <Cp::NewOrder::Where @wizard={{this}} />
@@ -53,8 +53,21 @@
                     {{/if}}
                 </div>
             </div>
-            <div class="cp-no-map cp-desk-only">
-                <Cp::Map @pins={{this.pins}} @planned={{true}} @padding={{array 60 60 60 60}} @interactive={{true}} @label={{t "cp.new-order.map"}} />
+            <div class="cp-no-map">
+                <Cp::Map
+                    @pins={{this.pins}}
+                    @padding={{array 60 60 60 60}}
+                    @interactive={{true}}
+                    @picking={{if this.pick true false}}
+                    @picked={{this.pick.point}}
+                    @pickedLabel={{this.pickLabel}}
+                    @pickFrom={{this.pick.from}}
+                    @onPick={{this.pickPoint}}
+                    @label={{t "cp.new-order.map"}}
+                />
+                {{#if this.pick}}
+                    <Cp::NewOrder::PickPanel @pick={{this.pick}} @stopName={{this.pickStopName}} @onUse={{this.usePicked}} @onCancel={{this.cancelPick}} />
+                {{/if}}
             </div>
         </div>
     {{else}}
@@ -104,8 +117,8 @@
         {{else if (eq this.step "off")}}
             <div class="cp-narrow">
                 <div class="cp-head"><div class="cp-grow"><h1>{{t "cp.nav.new-order"}}</h1></div></div>
-                <Cp::Empty @icon="box" @title={{t "cp.new-order.off.title"}} @text={{t "cp.new-order.off.text" courier=this.brandName}} data-test-cp-new-order-off>
-                    <LinkTo @route="portal.orders.index" class="cp-btn is-primary">{{t "cp.new-order.off.orders"}}</LinkTo>
+                <Cp::Empty @icon="box" @title={{t "cp.new-order.closed.title"}} @text={{t "cp.new-order.closed.text" courier=this.brandName}} data-test-cp-new-order-off>
+                    <LinkTo @route="portal.orders.index" class="cp-btn is-primary">{{t "cp.new-order.closed.orders"}}</LinkTo>
                 </Cp::Empty>
             </div>
         {{/if}}
@@ -113,7 +126,7 @@
 </main>
 
 {{#if this.typeSheetOpen}}
-    <Cp::Sheet @title={{t "cp.new-order.where.type"}} @onClose={{this.closeTypeSheet}}>
+    <Cp::Sheet @flyout={{true}} @title={{t "cp.new-order.where.type"}} @onClose={{this.closeTypeSheet}}>
         <div class="cp-stack is-tight" role="radiogroup" aria-label={{t "cp.new-order.where.type"}}>
             {{#each this.orderConfigs as |orderConfig|}}
                 <button
@@ -131,17 +144,17 @@
     </Cp::Sheet>
 {{/if}}
 
-{{#if this.placeSheet}}
-    <Cp::NewOrder::PlaceSheet @wizard={{this}} />
-{{/if}}
+{{! Keyed, so another stop gets a fresh search. }}
+{{#each this.openPlaceSheets key="key" as |sheet|}}
+    <Cp::NewOrder::PlaceSheet @wizard={{this}} @target={{sheet}} />
+{{/each}}
 
 {{#if this.addressSheet}}
-    <Cp::NewOrder::AddressSheet
+    <Cp::Settings::PlaceSheet
+        @flyout={{true}}
         @place={{this.addressSheet.place}}
-        @mode={{this.addressSheet.mode}}
-        @isSaving={{this.saveAddress.isRunning}}
         @onSave={{perform this.saveAddress}}
-        @onClose={{this.closeAddressSheet}}
+        @onCancel={{this.closeAddressSheet}}
     />
 {{/if}}
 

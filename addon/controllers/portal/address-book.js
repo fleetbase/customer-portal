@@ -2,7 +2,7 @@ import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { task } from 'ember-concurrency';
+import { restartableTask, task } from 'ember-concurrency';
 import { placeLabel, placeAddress } from '../../utils/order-view';
 
 const NAMESPACE = 'customer-portal/int/v1';
@@ -15,14 +15,23 @@ export default class PortalAddressBookController extends Controller {
     @tracked query = '';
     @tracked editing = null;
     @tracked deleting = null;
-    @tracked placesOverride = null;
+    /** null until they are loaded */
+    @tracked places = null;
+    @tracked failed = false;
 
-    get places() {
-        return this.placesOverride ?? this.model?.places ?? [];
+    @restartableTask *load() {
+        this.places = null;
+        this.failed = false;
+        try {
+            const response = yield this.fetch.get('address-book', {}, { namespace: NAMESPACE });
+            this.places = response?.places ?? [];
+        } catch {
+            this.failed = true;
+        }
     }
 
     get rows() {
-        return this.places.map((place) => ({
+        return (this.places ?? []).map((place) => ({
             place,
             name: placeLabel({ name: place.name }) ?? placeLabel(place) ?? place.public_id,
             address: placeAddress(place),
@@ -69,14 +78,14 @@ export default class PortalAddressBookController extends Controller {
         try {
             const response = id ? await this.fetch.patch(`places/${id}`, data, { namespace: NAMESPACE }) : await this.fetch.post('places', data, { namespace: NAMESPACE });
             const saved = response?.place ?? response;
-            const places = [...this.places];
+            const places = [...(this.places ?? [])];
             const index = places.findIndex((candidate) => this.identifier(candidate) === this.identifier(saved));
             if (index > -1) {
                 places.splice(index, 1, saved);
             } else {
                 places.unshift(saved);
             }
-            this.placesOverride = places;
+            this.places = places;
             this.editing = null;
             this.notifications.success(this.intl.t('cp.places.saved'));
         } catch (error) {
@@ -88,7 +97,7 @@ export default class PortalAddressBookController extends Controller {
         const place = this.deleting;
         try {
             yield this.fetch.delete(`places/${this.identifier(place)}`, {}, { namespace: NAMESPACE });
-            this.placesOverride = this.places.filter((candidate) => this.identifier(candidate) !== this.identifier(place));
+            this.places = this.places.filter((candidate) => this.identifier(candidate) !== this.identifier(place));
             this.deleting = null;
             this.notifications.success(this.intl.t('cp.places.deleted'));
         } catch (error) {

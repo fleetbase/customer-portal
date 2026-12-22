@@ -5,7 +5,13 @@
         <button type="button" class="cp-btn is-primary" {{on "click" this.createPlace}} data-test-cp-place-add><FaIcon @icon="plus" /><span>{{t "cp.common.add"}}</span></button>
     </div>
 
-    {{#if this.places.length}}
+    {{#if this.failed}}
+        <Cp::Note @tone="critical" @title={{t "cp.places.load-failed"}} @text={{t "cp.places.load-failed-text"}}>
+            <button type="button" class="cp-link" {{on "click" (perform this.load)}}>{{t "cp.common.try-again"}}</button>
+        </Cp::Note>
+    {{else if (not this.places)}}
+        <Cp::Skel @kind="table" @cols={{4}} @rows={{5}} />
+    {{else if this.places.length}}
         <div class="cp-input">
             <FaIcon @icon="magnifying-glass" />
             <input type="search" aria-label={{t "cp.places.search"}} placeholder={{t "cp.places.search"}} value={{this.query}} {{on "input" this.search}} />

@@ -28,6 +28,7 @@ export default class CpNewOrderComponent extends Component {
     @service customerPortalOrderCreation;
     @service customerPortalOrderValidation;
     @service customerPortalFormat;
+    @service customerPortalMap;
     @service customerPayment;
     @service customFieldsRegistry;
     @service currentUser;
@@ -38,6 +39,7 @@ export default class CpNewOrderComponent extends Component {
 
     /** where | what | when | quote | done | resume | off */
     @tracked step = 'where';
+    @tracked isGoingBack = false;
     @tracked showMissing = false;
     @tracked showMissingFields = false;
     @tracked quoteError = false;
@@ -53,6 +55,7 @@ export default class CpNewOrderComponent extends Component {
     @tracked placeSheet = null; // { field: 'pickup' | 'dropoff' | 'return' | 'waypoint', index }
     @tracked addressSheet = null; // { place, mode: 'create' | 'edit', target }
     @tracked itemSheet = null; // { index, entity }
+    @tracked pick = null; // a point being chosen on the map: { target, from, point, isLoading, address, saved, title }
     @tracked payOpen = false;
 
     constructor() {
@@ -231,7 +234,7 @@ export default class CpNewOrderComponent extends Component {
             items: entities.length
                 ? this.intl.t('cp.new-order.summary.items', { count: entities.length, weight: weight ? `${round(weight)} ${unit}` : '' }).replace(/,\s*$/, '')
                 : this.intl.t('cp.new-order.summary.no-items'),
-            proof: draft.podRequired ? this.intl.t(`cp.new-order.when.pod.${draft.podMethod ?? 'signature'}`) : this.intl.t('cp.new-order.summary.no-proof'),
+            proof: draft.podRequired ? this.intl.t(`cp.new-order.when.pod-method.${draft.podMethod ?? 'signature'}`) : this.intl.t('cp.new-order.summary.no-proof'),
             files: arrayFor(draft.files).length,
         };
     }
@@ -338,7 +341,9 @@ export default class CpNewOrderComponent extends Component {
     // ---------- moving between steps
 
     @action goTo(step) {
+        this.closeSheets();
         this.showMissing = false;
+        this.isGoingBack = STEPS.indexOf(step) < this.stepIndex;
         this.step = step;
         document.querySelector('.cp-no-body')?.scrollTo?.(0, 0);
         if (step === 'quote') {
@@ -528,7 +533,17 @@ export default class CpNewOrderComponent extends Component {
 
     // ---------- step 1: where
 
+    /** A flyout leaves the panel in use, so whatever opens next takes its place. */
+    closeSheets() {
+        this.typeSheetOpen = false;
+        this.placeSheet = null;
+        this.addressSheet = null;
+        this.itemSheet = null;
+        this.endPick();
+    }
+
     @action openTypeSheet() {
+        this.closeSheets();
         this.typeSheetOpen = true;
     }
 
@@ -544,7 +559,12 @@ export default class CpNewOrderComponent extends Component {
         this.loadCustomFields(orderConfig);
     }
 
+    get openPlaceSheets() {
+        return this.placeSheet ? [{ ...this.placeSheet, key: `${this.placeSheet.field}-${this.placeSheet.index}` }] : [];
+    }
+
     @action openPlaceSheet(field, index = null) {
+        this.closeSheets();
         this.placeSheet = { field, index };
     }
 
@@ -553,10 +573,13 @@ export default class CpNewOrderComponent extends Component {
     }
 
     get placeSheetTitle() {
-        const sheet = this.placeSheet;
-        if (!sheet) return '';
-        if (sheet.field === 'waypoint') return this.intl.t('cp.new-order.where.stop-n', { n: sheet.index + 1 });
-        return this.intl.t(`cp.new-order.where.${sheet.field}`);
+        return this.stopName(this.placeSheet);
+    }
+
+    stopName(target) {
+        if (!target) return '';
+        if (target.field === 'waypoint') return this.intl.t('cp.new-order.where.stop-n', { n: target.index + 1 });
+        return this.intl.t(`cp.new-order.where.${target.field}`);
     }
 
     get placeSheetCurrent() {
@@ -626,12 +649,77 @@ export default class CpNewOrderComponent extends Component {
         this.customerPortalOrderCreation.sortWaypoints(index, index + by);
     }
 
+    // ---------- choosing on the map, as Fleet-Ops does it
+
+    /** The stop is chosen by a tap on the map; the address there is offered beside it. */
+    @action startPick() {
+        const target = this.placeSheet;
+        const from = placeCoordinates(this.placeSheetCurrent);
+        this.closeSheets();
+        this.pick = { target, from };
+        document.addEventListener('keydown', this.pickKeydown);
+    }
+
+    get pickStopName() {
+        return this.stopName(this.pick?.target);
+    }
+
+    get pickLabel() {
+        const { field, index } = this.pick?.target ?? {};
+        if (field === 'waypoint') return String.fromCharCode(65 + index);
+        return { pickup: 'A', dropoff: 'B', return: 'R' }[field] ?? '';
+    }
+
+    pickKeydown = (event) => {
+        if (event.key === 'Escape') this.cancelPick();
+    };
+
+    @action async pickPoint(point) {
+        const pick = { target: this.pick.target, from: this.pick.from, point, isLoading: true };
+        this.pick = pick;
+        const { address, saved } = await this.customerPortalMap.placeAt(point);
+        // Another point was tapped, or choosing ended, while the address was looked up.
+        if (this.pick !== pick) return;
+        const at = point.map((value) => value.toFixed(5)).join(', ');
+        this.pick = { ...pick, isLoading: false, address, saved, title: placeLabel(address) || at };
+    }
+
+    @action usePicked(savedPlace) {
+        const { target, point, address, title } = this.pick;
+        const [latitude, longitude] = point;
+        const place = savedPlace ?? {
+            ...(address ?? { name: this.intl.t('cp.new-order.pick.pin'), street1: title }),
+            latitude,
+            longitude,
+            location: { type: 'Point', coordinates: [longitude, latitude] },
+        };
+        this.endPick();
+        this.applyPlace(target, place);
+        this.showMissing = false;
+    }
+
+    @action cancelPick() {
+        const target = this.pick?.target;
+        this.endPick();
+        this.placeSheet = target ?? null;
+    }
+
+    endPick() {
+        document.removeEventListener('keydown', this.pickKeydown);
+        this.pick = null;
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        document.removeEventListener('keydown', this.pickKeydown);
+    }
+
     // ---------- the address sheet
 
-    @action newAddress(place = null) {
+    @action newAddress() {
         const target = this.placeSheet;
         this.placeSheet = null;
-        this.addressSheet = { mode: 'create', target, place: place ?? {} };
+        this.addressSheet = { mode: 'create', target, place: {} };
     }
 
     @action editAddress() {
@@ -671,6 +759,7 @@ export default class CpNewOrderComponent extends Component {
     // ---------- step 2: what
 
     @action openItem(index = null) {
+        this.closeSheets();
         const entities = arrayFor(this.payload.entities);
         const entity =
             index === null

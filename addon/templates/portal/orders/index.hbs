@@ -2,7 +2,7 @@
     {{#if this.isMap}}
         <div class="cp-orders-map">
             <div class="cp-orders-map-canvas">
-                <Cp::Map @pins={{this.mapPins}} @route={{this.mapRoute}} @interactive={{true}} @onPinClick={{this.selectPin}} @padding={{array 90 40 150 40}} />
+                <Cp::Map @pins={{this.mapPins}} @route={{this.mapRoute}} @stops={{this.mapStops}} @interactive={{true}} @onPinClick={{this.selectPin}} @padding={{array 90 40 150 40}} />
             </div>
             <div class="cp-orders-map-panel">
                 <div class="cp-head cp-desk-only">
@@ -66,7 +66,7 @@
                 </div>
 
                 {{#if this.isLoading}}
-                    <Cp::Skel @rows={{6}} />
+                    <Cp::Skel @kind="table" @cols={{6}} @rows={{6}} />
                 {{else if this.visibleOrders.length}}
                     <Cp::OrderList @orders={{this.visibleOrders}} />
                     {{#if this.canShowMore}}

@@ -6,7 +6,7 @@
             <LinkTo @route="portal.support.index" class="cp-btn is-primary">{{t "cp.support.see-tickets"}}</LinkTo>
         </Cp::Empty>
     {{else if (not this.issue)}}
-        <Cp::Skel @rows={{5}} />
+        <div class="cp-two"><Cp::Skel @rows={{5}} /><Cp::Skel @rows={{3}} /></div>
     {{else}}
         <div class="cp-head"><div class="cp-grow"><h1>{{or this.issue.title this.number}}</h1></div></div>
 
@@ -24,7 +24,7 @@
                 {{#each this.messages as |message|}}
                     {{#if message.isEditing}}
                         <form class="cp-msg is-me is-editing" {{on "submit" this.submitEdit}}>
-                            <textarea class="cp-textarea" aria-label={{t "cp.support.edit-reply"}} {{on "input" this.setEditDraft}}>{{this.editDraft}}</textarea>
+                            <textarea class="cp-textarea" aria-label={{t "cp.support.edit-reply"}} placeholder={{t "cp.support.edit-reply"}} {{on "input" this.setEditDraft}}>{{this.editDraft}}</textarea>
                             <div class="cp-line">
                                 <button type="button" class="cp-btn is-small" {{on "click" this.cancelEdit}}>{{t "cp.common.cancel"}}</button>
                                 <button type="submit" class="cp-btn is-small is-primary" disabled={{this.saveEdit.isRunning}}>{{t "cp.common.save"}}</button>

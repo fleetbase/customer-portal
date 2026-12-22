@@ -43,7 +43,7 @@
         <label for="cp-login-password">{{t "cp.auth.password"}}</label>
         <span class="fb-auth-input {{if (eq this.notice 'bad') 'is-invalid'}}">
             <Input
-                id="cp-login-password"
+                id="cp-login-password" placeholder={{t "cp.eg.password"}}
                 @value={{this.password}}
                 name="password"
                 @type={{if this.showPassword "text" "password"}}

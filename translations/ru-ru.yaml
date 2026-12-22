@@ -643,6 +643,9 @@ cp:
     sign-out: Sign out
   map:
     label: Map of the route
+    choose: Choose the map
+    leaflet: Standard map
+    google: Google Maps
   order:
     no-address: No address
     stage:
@@ -690,6 +693,7 @@ cp:
     follow: Follow
     get-help: Get help
     nothing-today: Nothing on the way today
+    waiting-title: Booked, waiting for a courier
     next-delivery: Your next delivery is {when}.
     nothing-booked: Nothing is booked yet.
     needs-you: Needs you
@@ -879,7 +883,7 @@ cp:
       newest: Newest first
       soonest: Soonest first
       latest: Latest first
-      loaded-only: Filters look through the {count} orders shown.
+      loaded-only: Filters look through the {count, plural, one {# order} other {# orders}} shown.
       show-n: '{count, plural, =0 {No orders} one {Show 1 order} other {Show # orders}}'
     d:
       order: Order
@@ -1063,30 +1067,18 @@ cp:
       edit-address: Edit this address
       pick-on-map: Pick on the map
     address:
-      new-title: New address
-      edit-title: Edit address
-      name: Name
-      name-placeholder: Warehouse, office, home
-      street: Street address
-      street-placeholder: Start typing the address
-      street-help: Pick a match and we fill in the rest
-      street-needed: Fill in the street address
-      searching: Searching…
-      unit: Unit or floor
-      building: Building
-      neighbourhood: Neighbourhood
-      access-code: Access code
-      postcode: Postcode
-      city: City
-      state: State
-      country: Country
-      pin: Pin
-      pin-help: Drag the pin if it is off.
-      phone: Phone at this address
-      save: Save address
-      save-changes: Save changes
       saved: Address saved
       updated: Address updated
+    pick:
+      title: '{stop}: tap the map'
+      help: Tap where it is. You can drag the pin after.
+      finding: Finding the address…
+      drag: Drag the pin if it is a little off.
+      saved-here: '{name} is a saved place here'
+      use: Use this address
+      use-saved: Use the saved place
+      address-only: Only the address
+      pin: Pin on the map
     what:
       empty-title: No items yet
       empty-text: Add them if the driver needs sizes, weights or a list to check.
@@ -1127,12 +1119,13 @@ cp:
       later: Choose a time
       day: Day
       time: Time
-      pod:
+      pod: Proof of delivery
+      pod-help: The driver collects it at the door
+      pod-kind: Kind of proof
+      pod-method:
         scan: Scan
         signature: Signature
         photo: Photo
-      pod-help: The driver collects it at the door
-      pod-kind: Kind of proof
       extra: Extra details
       fill-in: Fill this in to go on
       missing-title: Some details are missing
@@ -1191,10 +1184,12 @@ cp:
       repeat: Or repeat an earlier one
       from-to: '{from} to {to}'
       items: '{count, plural, one {# item} other {# items}}'
-    false:
+    closed:
       title: Ordering here is turned off
       text: Call {courier} to book a delivery. You can still follow every order.
       orders: See your orders
+    load-failed: We could not start a new order
+    load-failed-text: Check your connection and try again.
   billing:
     title: Billing
     which: Which invoices
@@ -1446,6 +1441,17 @@ cp:
     deleted: Place deleted
     delete-title: Delete “{name}”?
     delete-text: Orders you already made keep the address.
+    load-failed: We could not get your saved places
+    load-failed-text: They are safe. Try again.
+    choose-country: Choose a country
+    eg:
+      unit: '#05-12'
+      building: Building name
+      neighbourhood: Area or district
+      access-code: Gate or door code
+      postcode: Postal or ZIP code
+      city: City or town
+      state: State or province
   notifications:
     title: Notifications
     sent-to: Sent to {email}. Changes save by themselves.
@@ -1467,6 +1473,8 @@ cp:
       document_available: Documents added to your orders
       order_canceled: Order canceled or not delivered
     who: Everyone who signs in for this account gets these emails.
+    load-failed: We could not get your choices
+    load-failed-text: Nothing has changed. Try again.
   account:
     title: Account
     about: About you
@@ -1605,3 +1613,12 @@ cp:
     share-sub: The link to send them
     no-order-types-sub: Add order types in Fleet-Ops to let customers order
     no-quotes-sub: Add service rates in Fleet-Ops to show customers a Service Quote
+  eg:
+    name: Your full name
+    email: name@company.com
+    password: Your password
+    current-password: Your current password
+    new-password: At least 8 characters
+    new-password-again: The same password again
+    reference: Your own reference or PO number
+    code: 6-digit code
