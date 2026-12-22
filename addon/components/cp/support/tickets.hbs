@@ -13,10 +13,11 @@
     <table class="cp-table cp-desk-only" data-test-cp-ticket-table>
         <thead>
             <tr>
-                <th scope="col" class="cp-col-36">{{t "cp.support.col.ticket"}}</th>
-                <th scope="col" class="cp-col-14">{{t "cp.support.col.number"}}</th>
-                <th scope="col" class="cp-col-14">{{t "cp.support.col.priority"}}</th>
-                <th scope="col" class="cp-col-18">{{t "cp.support.col.status"}}</th>
+                <th scope="col" class="cp-col-28">{{t "cp.support.col.ticket"}}</th>
+                <th scope="col" class="cp-col-12">{{t "cp.support.col.number"}}</th>
+                <th scope="col" class="cp-col-16">{{t "cp.support.col.order"}}</th>
+                <th scope="col" class="cp-col-10">{{t "cp.support.col.priority"}}</th>
+                <th scope="col" class="cp-col-16">{{t "cp.support.col.status"}}</th>
                 <th scope="col" class="cp-col-18">{{t "cp.support.col.updated"}}</th>
             </tr>
         </thead>
@@ -25,6 +26,13 @@
                 <tr>
                     <td title={{row.title}}><LinkTo @route="portal.support.details" @model={{row.id}} class="cp-link">{{row.title}}</LinkTo></td>
                     <td class="cp-num">{{row.number}}</td>
+                    <td class="cp-num" data-test-cp-ticket-order>
+                        {{#if row.orderId}}
+                            <LinkTo @route="portal.orders.details" @model={{row.orderId}} class="cp-link">{{row.orderLabel}}</LinkTo>
+                        {{else}}
+                            <span class="cp-muted">—</span>
+                        {{/if}}
+                    </td>
                     <td>{{row.priority}}</td>
                     <td><span class="cp-tag {{if row.tone (concat 'is-' row.tone)}}">{{row.stateLabel}}</span></td>
                     <td>{{row.updated}}</td>
@@ -36,7 +44,7 @@
         {{#each this.rows as |row|}}
             <LinkTo @route="portal.support.details" @model={{row.id}} class="cp-row">
                 <span class="cp-row-icon"><FaIcon @icon="comment" /></span>
-                <span class="cp-grow"><b>{{row.title}}</b><small>{{row.updated}}</small></span>
+                <span class="cp-grow"><b>{{row.title}}</b><small>{{if row.orderId (concat row.orderLabel " · ")}}{{row.updated}}</small></span>
                 <span class="cp-tag {{if row.tone (concat 'is-' row.tone)}}">{{row.stateLabel}}</span>
             </LinkTo>
         {{/each}}

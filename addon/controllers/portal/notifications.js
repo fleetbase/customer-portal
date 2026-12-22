@@ -18,8 +18,7 @@ export const DEFAULT_PREFERENCES = {
 };
 
 const GROUPS = [
-    // "Driver nearby" waits for Fleet-Ops to tell when a driver is close; nothing sends it yet.
-    { key: 'orders', keys: ['order_created', 'order_dispatched', 'order_delayed', 'order_canceled', 'order_delivered'] },
+    { key: 'orders', keys: ['order_created', 'order_dispatched', 'order_delayed', 'driver_nearby', 'order_delivered', 'order_canceled'] },
     { key: 'billing', keys: ['invoice_due', 'invoice_paid'] },
     { key: 'support', keys: ['ticket_updated'] },
     { key: 'documents', keys: ['document_available'] },

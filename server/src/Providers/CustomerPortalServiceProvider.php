@@ -31,6 +31,15 @@ if (!class_exists(LedgerServiceProvider::class)) {
 class CustomerPortalServiceProvider extends CoreServiceProvider
 {
     /**
+     * The console commands registered with the service provider.
+     *
+     * @var array
+     */
+    public $commands = [
+        \Fleetbase\CustomerPortal\Console\Commands\SendPortalInvoiceReminders::class,
+    ];
+
+    /**
      * The observers registered with the service provider.
      *
      * @var array
@@ -70,7 +79,12 @@ class CustomerPortalServiceProvider extends CoreServiceProvider
     public function boot()
     {
         $this->registerObservers();
+        $this->registerCommands();
         $this->registerCustomerNotifications();
+        $this->scheduleCommands(function ($schedule) {
+            // Invoice reminders for portal customers, once a day in the morning.
+            $schedule->command('customer-portal:send-invoice-reminders')->dailyAt('08:30')->withoutOverlapping(60);
+        });
         $this->registerExpansionsFrom(__DIR__ . '/../Expansions');
         $this->loadRoutesFrom(__DIR__ . '/../routes.php');
         $this->loadMigrationsFrom(__DIR__ . '/../../migrations');
@@ -82,7 +96,7 @@ class CustomerPortalServiceProvider extends CoreServiceProvider
      */
     protected function registerCustomerNotifications(): void
     {
-        foreach (NotifyPortalCustomerOfOrder::EVENTS as $event) {
+        foreach (NotifyPortalCustomerOfOrder::events() as $event) {
             Event::listen($event, NotifyPortalCustomerOfOrder::class);
         }
 

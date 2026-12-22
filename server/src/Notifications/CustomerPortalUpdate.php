@@ -19,7 +19,11 @@ class CustomerPortalUpdate extends Notification implements ShouldQueue
     /**
      * @param string        $key     the preference it belongs to, e.g. `order_dispatched`
      * @param array<string> $lines   short sentences, in order
-     * @param string|null   $courier the courier's name, shown as the sender's sign-off
+     * @param string|null   $courier     the courier's name, shown as the sender's sign-off
+     * @param string|null   $companyUuid the courier, whose timezone times fall back to
+     *
+     * Times in the subject and lines are tokens from `PortalRecipients::time()`, written out
+     * in each recipient's timezone.
      */
     public function __construct(
         public string $key,
@@ -28,6 +32,7 @@ class CustomerPortalUpdate extends Notification implements ShouldQueue
         public string $actionText,
         public string $url,
         public ?string $courier = null,
+        public ?string $companyUuid = null,
     ) {
     }
 
@@ -38,12 +43,14 @@ class CustomerPortalUpdate extends Notification implements ShouldQueue
 
     public function toMail($notifiable): MailMessage
     {
-        $message = (new MailMessage())
-            ->subject($this->subject)
-            ->greeting($this->subject);
+        $timezone = PortalRecipients::timezoneFor($notifiable, $this->companyUuid);
+        $subject  = PortalRecipients::render($this->subject, $timezone);
+        $message  = (new MailMessage())
+            ->subject($subject)
+            ->greeting($subject);
 
         foreach ($this->lines as $line) {
-            $message->line($line);
+            $message->line(PortalRecipients::render($line, $timezone));
         }
 
         $message->action($this->actionText, $this->url)
@@ -58,10 +65,12 @@ class CustomerPortalUpdate extends Notification implements ShouldQueue
 
     public function toArray($notifiable): array
     {
+        $timezone = PortalRecipients::timezoneFor($notifiable, $this->companyUuid);
+
         return [
             'key'     => $this->key,
-            'subject' => $this->subject,
-            'lines'   => $this->lines,
+            'subject' => PortalRecipients::render($this->subject, $timezone),
+            'lines'   => array_map(fn ($line) => PortalRecipients::render($line, $timezone), $this->lines),
             'url'     => $this->url,
         ];
     }

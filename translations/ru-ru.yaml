@@ -1330,6 +1330,7 @@ cp:
       priority: Priority
       status: Status
       updated: Updated
+      order: Order
     state:
       open: Open
       working: In progress
@@ -1457,10 +1458,10 @@ cp:
     labels:
       order_created: Order booked
       order_dispatched: Order on its way
-      order_delayed: Delivery attempt failed
-      driver_nearby: Driver nearby
+      order_delayed: Running late or a delivery attempt failed
+      driver_nearby: Driver almost there
       order_delivered: Order delivered
-      invoice_due: New invoice to pay
+      invoice_due: New invoices and payment reminders
       invoice_paid: Payment received
       ticket_updated: Replies and changes to your tickets
       document_available: Documents added to your orders

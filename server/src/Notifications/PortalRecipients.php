@@ -10,6 +10,7 @@ use Fleetbase\Models\Company;
 use Fleetbase\Models\Setting;
 use Fleetbase\Support\NotificationRegistry;
 use Fleetbase\Support\Utils;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -145,6 +146,47 @@ class PortalRecipients
     public static function courierName(?string $companyUuid): ?string
     {
         return $companyUuid ? Company::where('uuid', $companyUuid)->value('name') : null;
+    }
+
+    /**
+     * A moment to print in an email, kept as a token so each recipient reads it in their
+     * own timezone: see `render()`. The format is PHP's, e.g. `j M, g:i a`.
+     */
+    public static function time($at, string $format = 'j M, g:i a'): ?string
+    {
+        if (!$at) {
+            return null;
+        }
+
+        return '[[t:' . Carbon::parse($at)->getTimestamp() . '|' . $format . ']]';
+    }
+
+    /**
+     * The timezone a person reads times in: their own, else the courier's, else the server's.
+     */
+    public static function timezoneFor($notifiable, ?string $companyUuid = null): string
+    {
+        $valid = fn ($zone) => is_string($zone) && $zone !== '' && in_array($zone, timezone_identifiers_list(), true);
+
+        $own = data_get($notifiable, 'timezone');
+        if ($valid($own)) {
+            return $own;
+        }
+
+        $company = $companyUuid ? Company::where('uuid', $companyUuid)->value('timezone') : null;
+        if ($valid($company)) {
+            return $company;
+        }
+
+        return config('app.timezone') ?: 'UTC';
+    }
+
+    /** Text with its time tokens written out in a timezone. */
+    public static function render(string $text, string $timezone): string
+    {
+        return preg_replace_callback('/\[\[t:(\d+)\|([^\]]+)\]\]/', function ($match) use ($timezone) {
+            return Carbon::createFromTimestamp((int) $match[1])->setTimezone($timezone)->format($match[2]);
+        }, $text);
     }
 
     /** A page of the portal. */

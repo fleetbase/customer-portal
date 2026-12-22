@@ -54,7 +54,7 @@ class NotifyPortalCustomerOfInvoice implements ShouldQueue
             $amount       = static::money($invoice->amount_paid, $invoice->currency);
             $notification = new CustomerPortalUpdate('invoice_paid', "Invoice {$number} is paid", [
                 "We received {$amount} for invoice {$number}. Thank you.",
-            ], 'See the invoice', $url, $courier);
+            ], 'See the invoice', $url, $courier, $invoice->company_uuid);
             $ledgerEvents = ['receipt'];
         } else {
             // A voided or already paid invoice is nothing to pay.
@@ -66,15 +66,15 @@ class NotifyPortalCustomerOfInvoice implements ShouldQueue
             $notification = new CustomerPortalUpdate('invoice_due', "New invoice {$number}", array_filter([
                 "Invoice {$number} for {$amount} is ready.",
                 $due ? "Please pay by {$due}." : null,
-            ]), 'See and pay the invoice', $url, $courier);
+            ]), 'See and pay the invoice', $url, $courier, $invoice->company_uuid);
             $ledgerEvents = ['sent', 'reminded'];
         }
 
         PortalRecipients::send($account, $notification, null, static::ledgerRecipients($invoice, $ledgerEvents));
     }
 
-    /** The addresses Ledger wrote to about this invoice in the last hour. */
-    protected static function ledgerRecipients($invoice, array $events): array
+    /** The addresses Ledger wrote to about this invoice since a moment (the last hour by default). */
+    public static function ledgerRecipients($invoice, array $events, $since = null): array
     {
         $activity = 'Fleetbase\\Ledger\\Models\\InvoiceActivity';
         if (!class_exists($activity)) {
@@ -83,7 +83,7 @@ class NotifyPortalCustomerOfInvoice implements ShouldQueue
 
         return $activity::where('invoice_uuid', $invoice->uuid)
             ->whereIn('event', $events)
-            ->where('created_at', '>=', now()->subHour())
+            ->where('created_at', '>=', $since ?? now()->subHour())
             ->get()
             ->flatMap(fn ($row) => array_merge([data_get($row->meta, 'to')], (array) data_get($row->meta, 'cc', [])))
             ->filter()
@@ -91,7 +91,7 @@ class NotifyPortalCustomerOfInvoice implements ShouldQueue
             ->all();
     }
 
-    protected static function money($amount, ?string $currency): string
+    public static function money($amount, ?string $currency): string
     {
         return Utils::moneyFormat((int) $amount, $currency ?: 'USD');
     }

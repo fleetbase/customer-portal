@@ -46,6 +46,8 @@ export default class CpSupportTicketsComponent extends Component {
                 tone: TICKET_TONE[state],
                 stateLabel: this.intl.t(`cp.support.state.${state}`),
                 updated: this.customerPortalFormat.dayTime(issue.updated_at ?? issue.created_at) ?? '-',
+                orderId: issue.order_id ?? null,
+                orderLabel: issue.order_tracking_number ?? issue.order_id ?? null,
             };
         });
     }

@@ -48,6 +48,6 @@ class PortalFileObserver
 
         PortalRecipients::send($account, new CustomerPortalUpdate('document_available', "A document was added to order {$number}", [
             "{$name} was added to order {$number}.",
-        ], 'See the documents', PortalRecipients::url('orders/' . $order->public_id), PortalRecipients::courierName($order->company_uuid)));
+        ], 'See the documents', PortalRecipients::url('orders/' . $order->public_id), PortalRecipients::courierName($order->company_uuid), $order->company_uuid));
     }
 }
