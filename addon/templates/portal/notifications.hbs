@@ -1,31 +1,29 @@
-<Portal::ContentWrapper class="portal-page-card">
-    <div class="portal-section-header">
-        <div>
-            <div class="portal-section-eyebrow">{{t "portal.notifications.eyebrow"}}</div>
-            <h1>{{t "portal.notifications.title"}}</h1>
-            <p>{{t "portal.notifications.subtitle"}}</p>
-        </div>
-    </div>
-    <InfoBlock @type="info" @icon="circle-info" class="mt-4">
-        {{t "portal.notifications.info-block"}}
-    </InfoBlock>
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-5">
-        {{#each this.preferenceGroups as |group|}}
-            <ContentPanel @title={{group.title}} @open={{true}} @wrapperClass="bordered-classic">
-                <p class="portal-panel-copy">{{group.description}}</p>
-                <div class="space-y-2">
+<main class="cp-main" data-test-cp-notifications>
+    <div class="cp-narrow">
+        <LinkTo @route="portal.more" class="cp-link cp-back cp-phone-only"><FaIcon @icon="chevron-left" />{{t "cp.nav.more"}}</LinkTo>
+        <div class="cp-head"><div class="cp-grow"><h1>{{t "cp.notifications.title"}}</h1></div></div>
+        <p class="cp-muted">
+            {{#if this.email}}{{t "cp.notifications.sent-to" email=this.email}}{{else}}{{t "cp.notifications.saves-itself"}}{{/if}}
+            {{t "cp.notifications.who"}}
+        </p>
+        {{#if this.failed}}
+            <Cp::Note @tone="critical" @title={{t "cp.notifications.load-failed"}} @text={{t "cp.notifications.load-failed-text"}}>
+                <button type="button" class="cp-link" {{on "click" (perform this.load)}}>{{t "cp.common.try-again"}}</button>
+            </Cp::Note>
+        {{else if (not this.isLoaded)}}
+            <Cp::Skel @kind="toggles" @rows={{6}} />
+            <Cp::Skel @kind="toggles" @rows={{2}} />
+        {{else}}
+        {{#each this.groups as |group|}}
+            <section class="cp-card" aria-labelledby="cp-notif-{{group.key}}">
+                <div class="cp-card-head"><h2 id="cp-notif-{{group.key}}">{{group.title}}</h2></div>
+                <div>
                     {{#each group.items as |item|}}
-                        <label class="portal-toggle-row">
-                            <Input @type="checkbox" @checked={{item.enabled}} class="form-checkbox" {{on "change" (fn this.setPreference item.key)}} />
-                            <span>{{item.label}}</span>
-                        </label>
+                        <Cp::Toggle @label={{item.label}} @checked={{item.enabled}} @onChange={{fn this.setPreference item.key}} data-test-cp-notification={{item.key}} />
                     {{/each}}
                 </div>
-            </ContentPanel>
+            </section>
         {{/each}}
+        {{/if}}
     </div>
-    <div class="mt-4">
-        <Button @type="primary" @icon="save" @text={{t "portal.notifications.save-button"}} @onClick={{perform this.savePreferences}} @isLoading={{this.savePreferences.isRunning}} />
-    </div>
-</Portal::ContentWrapper>
-
+</main>

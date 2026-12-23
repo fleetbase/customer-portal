@@ -9,7 +9,6 @@ use Fleetbase\FleetOps\Http\Resources\v1\Issue as IssueResource;
 use Fleetbase\FleetOps\Http\Resources\v1\Order as OrderResource;
 use Fleetbase\FleetOps\Models\Issue;
 use Fleetbase\Http\Controllers\Controller;
-use Fleetbase\Http\Resources\Comment as CommentResource;
 use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -44,9 +43,10 @@ class SupportController extends Controller
     {
         $context = $this->accountResolver->resolve();
         $issues  = $this->supportService->queryForAccount($context)->latest()->limit(50)->get();
+        $rows    = $this->supportService->withOrderLinks(IssueResource::collection($issues)->resolve(), $context, $this->orderService);
 
         return response()->json([
-            'issues' => IssueResource::collection($issues)->resolve(),
+            'issues' => $rows,
         ]);
     }
 
@@ -67,9 +67,54 @@ class SupportController extends Controller
             }
         }
 
+        $resource          = $this->supportService->withOrderLinks([$resource], $context, $this->orderService)[0];
+        $resource['files'] = $this->supportService->issueFiles($issue);
+
         return response()->json([
             'issue'    => $resource,
-            'comments' => CommentResource::collection($comments)->resolve(),
+            'comments' => $this->supportService->presentComments($comments),
+        ]);
+    }
+
+    /**
+     * Open a resolved or closed ticket again. Answers `{ issue }`.
+     */
+    public function reopen(string $id)
+    {
+        $context = $this->accountResolver->resolve();
+        $issue   = $this->supportService->resolveIssue($id, $context);
+
+        abort_unless(in_array(strtolower((string) $issue->status), ['resolved', 'closed', 'done', 'canceled', 'cancelled']), 422, 'This ticket is already open.');
+
+        $meta = (array) ($issue->meta ?? []);
+        data_set($meta, 'customer_portal.reopened_at', now()->toIso8601String());
+        data_set($meta, 'customer_portal.reopened_by_uuid', session('user'));
+        $issue->update(['status' => 'open', 'resolved_at' => null, 'meta' => $meta]);
+
+        return response()->json([
+            'issue' => (new IssueResource($issue->fresh()))->resolve(),
+        ]);
+    }
+
+    /**
+     * Add files to the ticket itself: `{ files: [uuid] }`, files the customer uploaded.
+     * Answers `{ files }`, all the ticket's files.
+     */
+    public function attachFiles(Request $request, string $id)
+    {
+        $request->validate([
+            'files'   => 'required|array|min:1|max:10',
+            'files.*' => 'required',
+        ]);
+
+        $context = $this->accountResolver->resolve();
+        $issue   = $this->supportService->resolveIssue($id, $context);
+        $added   = $this->supportService->attachUploads($issue, $request->input('files', []));
+
+        abort_if($added === 0, 422, 'None of these files could be added.');
+
+        return response()->json([
+            'files' => $this->supportService->issueFiles($issue),
         ]);
     }
 
@@ -80,7 +125,7 @@ class SupportController extends Controller
         $comments = $this->supportService->commentsForIssue($issue);
 
         return response()->json([
-            'comments' => CommentResource::collection($comments)->resolve(),
+            'comments' => $this->supportService->presentComments($comments),
         ]);
     }
 
@@ -90,13 +135,16 @@ class SupportController extends Controller
         $issue   = $this->supportService->resolveIssue($id, $context);
 
         $request->validate([
-            'content' => 'required|string|min:2',
+            'content' => 'required_without:files|nullable|string|min:2',
+            'files'   => 'nullable|array|max:10',
+            'files.*' => 'required',
         ]);
 
-        $comment = $this->supportService->createComment($issue, $request->input('content'));
+        $comment = $this->supportService->createComment($issue, $this->replyText($request));
+        $this->supportService->attachUploads($comment, (array) $request->input('files', []));
 
         return response()->json([
-            'comment' => (new CommentResource($comment))->resolve(),
+            'comment' => $this->supportService->presentComment($comment->fresh()),
         ]);
     }
 
@@ -107,13 +155,16 @@ class SupportController extends Controller
         $parent  = $this->supportService->resolveComment($issue, $comment);
 
         $request->validate([
-            'content' => 'required|string|min:2',
+            'content' => 'required_without:files|nullable|string|min:2',
+            'files'   => 'nullable|array|max:10',
+            'files.*' => 'required',
         ]);
 
-        $reply = $this->supportService->createComment($issue, $request->input('content'), $parent);
+        $reply = $this->supportService->createComment($issue, $this->replyText($request), $parent);
+        $this->supportService->attachUploads($reply, (array) $request->input('files', []));
 
         return response()->json([
-            'comment' => (new CommentResource($reply))->resolve(),
+            'comment' => $this->supportService->presentComment($reply->fresh()),
         ]);
     }
 
@@ -132,7 +183,7 @@ class SupportController extends Controller
         $comment->update(['content' => $request->input('content')]);
 
         return response()->json([
-            'comment' => (new CommentResource($comment->fresh()))->resolve(),
+            'comment' => $this->supportService->presentComment($comment->fresh()),
         ]);
     }
 
@@ -159,6 +210,8 @@ class SupportController extends Controller
             'order'    => 'nullable',
             'tags'     => 'nullable|array',
             'tags.*'   => 'string|max:80',
+            'files'    => 'nullable|array|max:10',
+            'files.*'  => 'required',
         ]);
 
         $issue = Issue::create([
@@ -177,6 +230,8 @@ class SupportController extends Controller
             ]),
         ]);
 
+        $this->supportService->attachUploads($issue, (array) $request->input('files', []));
+
         return response()->json([
             'issue' => (new IssueResource($issue))->resolve(),
         ]);
@@ -191,5 +246,21 @@ class SupportController extends Controller
             'open'  => (clone $query)->whereNotIn('status', ['resolved', 'closed'])->count(),
             'total' => (clone $query)->count(),
         ]);
+    }
+
+    /**
+     * A reply's text. A reply that is only files says which, so the courier's
+     * console shows something in the thread.
+     */
+    protected function replyText(Request $request): string
+    {
+        $content = trim((string) $request->input('content', ''));
+        if ($content !== '') {
+            return $content;
+        }
+
+        $count = count((array) $request->input('files', []));
+
+        return $count === 1 ? 'Sent a file.' : "Sent {$count} files.";
     }
 }

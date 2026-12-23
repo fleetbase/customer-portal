@@ -1,125 +1,182 @@
-{{#if this.isCompanyAccount}}
-    <div class="portal-account-card">
-        <div class="portal-section-header mb-4">
-            <div>
-                <h2 class="text-base font-bold">{{t "portal.members.title"}}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{t "portal.members.subtitle"}}</p>
-            </div>
-            <Button @type="default" @size="sm" @icon="rotate" @helpText={{t "portal.members.reload"}} @onClick={{perform this.loadPersonnel}} @isLoading={{this.loadPersonnel.isRunning}} />
-        </div>
-
-        <div class="portal-segmented-control mb-4">
-            <button type="button" class={{if this.isAddingExistingContact "active"}} {{on "click" (fn this.setPersonnelMode "existing")}}>
-                <FaIcon @icon="address-book" />
-                <span>{{t "portal.members.tab-existing"}}</span>
-            </button>
-            <button type="button" class={{if this.isCreatingContact "active"}} {{on "click" (fn this.setPersonnelMode "new")}}>
-                <FaIcon @icon="user-plus" />
-                <span>{{t "portal.members.tab-new"}}</span>
-            </button>
-        </div>
-
-        <form class="portal-personnel-form" aria-label="Add member" {{on "submit" (perform this.addPersonnel)}}>
-            {{#if this.isAddingExistingContact}}
-                <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                    <InputGroup @name={{t "portal.members.contact-label"}} @wrapperClass="mb-0i">
-                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                            <PowerSelect
-                                @options={{this.availablePersonnelCandidates}}
-                                @selected={{this.selectedContact}}
-                                @onChange={{this.selectContact}}
-                                @placeholder={{t "portal.members.select-contact"}}
-                                @triggerClass="form-select form-input"
-                                as |contact|
-                            >
-                                <div class="min-w-0">
-                                    <div class="truncate font-semibold">{{contact.name}}</div>
-                                    <div class="truncate text-xs text-gray-500">{{n-a contact.email}}</div>
-                                </div>
-                            </PowerSelect>
-                        </div>
-                    </InputGroup>
-                    <InputGroup @name={{t "portal.members.role-label"}} @wrapperClass="mb-0i">
-                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                            <PowerSelect
-                                @options={{this.roleOptions}}
-                                @selected={{this.selectedRole}}
-                                @onChange={{this.selectRole}}
-                                @placeholder={{t "portal.members.select-role"}}
-                                @triggerClass="form-select form-input"
-                                as |role|
-                            >
-                                <div class="font-semibold">{{role.label}}</div>
-                            </PowerSelect>
-                        </div>
-                    </InputGroup>
-                </div>
-            {{else}}
-                <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                    <InputGroup @name={{t "portal.members.name-label"}} @value={{this.personnelName}} @placeholder={{t "portal.members.name-placeholder"}} @wrapperClass="mb-0i" />
-                    <InputGroup @name={{t "portal.members.email-label"}} @type="email" @value={{this.personnelEmail}} @placeholder={{t "portal.members.email-placeholder"}} @wrapperClass="mb-0i" />
-                </div>
-                <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                    <InputGroup @name={{t "portal.members.phone-label"}} @wrapperClass="mb-0i">
-                        <PhoneInput @value={{this.personnelPhone}} @onInput={{fn (mut this.personnelPhone)}} class="form-input w-full" />
-                    </InputGroup>
-                    <InputGroup @name={{t "portal.members.role-label"}} @wrapperClass="mb-0i">
-                        <PowerSelect
-                            @options={{this.roleOptions}}
-                            @selected={{this.selectedRole}}
-                            @onChange={{this.selectRole}}
-                            @placeholder={{t "portal.members.select-role"}}
-                            @triggerClass="form-select form-input"
-                            as |role|
-                        >
-                            <div class="font-semibold">{{role.label}}</div>
-                        </PowerSelect>
-                    </InputGroup>
-                </div>
+<main class="cp-main" data-test-cp-members>
+    <div class="cp-stack is-loose cp-narrow cp-members">
+        <LinkTo @route="portal.more" class="cp-link cp-back cp-phone-only"><FaIcon @icon="chevron-left" />{{t "cp.nav.more"}}</LinkTo>
+        <div class="cp-head">
+            <div class="cp-grow"><h1>{{t "cp.members.title"}}</h1></div>
+            {{#if (and this.isCompanyAccount this.canManage)}}
+                <button type="button" class="cp-btn is-primary" {{on "click" this.openAdd}} data-test-cp-member-add><FaIcon @icon="plus" /><span>{{t "cp.common.add"}}</span></button>
             {{/if}}
+        </div>
 
-            <div class="portal-personnel-form-footer">
-                <Checkbox @value={{this.createLogin}} @onToggle={{this.toggleCreateLogin}}>{{t "portal.members.create-login"}}</Checkbox>
-                <Button
-                    @buttonType="submit"
-                    @type="primary"
-                    @icon="plus"
-                    @text={{t "portal.members.add-member"}}
-                    @isLoading={{this.addPersonnel.isRunning}}
-                    @disabled={{not this.canAddPersonnel}}
-                />
-            </div>
-        </form>
-
-        <div class="portal-personnel-list">
+        {{#if this.isCompanyAccount}}
             {{#if this.loadPersonnel.isRunning}}
-                <div class="portal-widget-empty"><Spinner /></div>
-            {{else if this.hasPersonnel}}
-                {{#each this.personnels as |personnel|}}
-                    <div class="portal-personnel-row">
-                        <Image src={{personnel.photo_url}} @fallbackSrc={{config "defaultValues.contactImage"}} alt={{personnel.name}} class="portal-personnel-avatar" />
-                        <div class="min-w-0">
-                            <div class="portal-personnel-name">{{or personnel.name personnel.public_id}}</div>
-                            <div class="portal-personnel-meta">{{n-a personnel.email}} {{n-a personnel.phone}}</div>
-                        </div>
-                        <div class="portal-personnel-role">{{personnel.role}}</div>
-                        <Badge @status={{or personnel.status "active"}} />
-                        <Button @type="danger" @size="xs" @icon="trash" @text={{t "portal.members.remove"}} @onClick={{perform this.removePersonnel personnel}} @isLoading={{this.removePersonnel.isRunning}} />
-                    </div>
-                {{/each}}
+                <Cp::Skel @kind="table" @cols={{4}} @rows={{3}} />
+            {{else if this.loadError}}
+                <Cp::Note @tone="critical" @title={{t "cp.members.load-error"}} @text={{t "cp.members.load-error-text"}}>
+                    <button type="button" class="cp-link" {{on "click" (perform this.loadPersonnel)}}>{{t "cp.common.try-again"}}</button>
+                </Cp::Note>
+            {{else if this.rows.length}}
+                {{#unless this.canManage}}
+                    <Cp::Note @tone="info" @title={{t "cp.members.view-only-title"}} @text={{t "cp.members.view-only-text"}} data-test-cp-members-view-only />
+                {{/unless}}
+                <table class="cp-table cp-desk-only">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="cp-col-24">{{t "cp.members.col-name"}}</th>
+                            <th scope="col" class="cp-col-32">{{t "cp.members.col-email"}}</th>
+                            <th scope="col" class="cp-col-15">{{t "cp.members.col-role"}}</th>
+                            <th scope="col" class="cp-col-13">{{t "cp.members.col-status"}}</th>
+                            <th scope="col" class="cp-col-16 is-right"><span class="cp-sr-text">{{t "cp.members.col-actions"}}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each this.rows as |row|}}
+                            <tr>
+                                <td title={{row.name}}><b class="cp-strong">{{row.name}}</b>{{#if row.isMe}} <span class="cp-muted">{{t "cp.members.you"}}</span>{{/if}}</td>
+                                <td title={{row.email}}>{{or row.email "-"}}</td>
+                                <td>{{row.roleLabel}}</td>
+                                <td><span class="cp-tag {{row.tone}}">{{row.statusLabel}}</span></td>
+                                <td class="is-right"><button type="button" class="cp-link" {{on "click" (fn this.openOne row.personnel)}}>{{if this.canManage (t "cp.members.manage") (t "cp.members.view")}}</button></td>
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+                <div class="cp-card is-flush cp-phone-only">
+                    {{#each this.rows as |row|}}
+                        <button type="button" class="cp-row" {{on "click" (fn this.openOne row.personnel)}}>
+                            <span class="cp-row-icon"><FaIcon @icon="user" /></span>
+                            <span class="cp-grow"><b>{{row.name}}{{#if row.isMe}} <span class="cp-muted">{{t "cp.members.you"}}</span>{{/if}}</b><small>{{row.roleLabel}}, {{row.statusWord}}</small></span>
+                            <FaIcon @icon="chevron-right" />
+                        </button>
+                    {{/each}}
+                </div>
             {{else}}
-                <div class="portal-widget-empty">{{t "portal.members.no-members"}}</div>
+                <Cp::Empty @icon="users" @title={{t "cp.members.none-title"}} @text={{t "cp.members.none-text"}}>
+                    {{#if this.canManage}}
+                        <button type="button" class="cp-btn is-primary" {{on "click" this.openAdd}}><FaIcon @icon="plus" /><span>{{t "cp.members.add-person"}}</span></button>
+                    {{/if}}
+                </Cp::Empty>
             {{/if}}
-        </div>
+        {{else}}
+            <div class="cp-narrow">
+                <Cp::Empty @icon="users" @title={{t "cp.members.personal-title"}} @text={{t "cp.members.personal-text"}}>
+                    <button type="button" class="cp-btn is-primary" {{on "click" this.openConvert}} data-test-cp-members-convert>{{t "cp.account.convert"}}</button>
+                </Cp::Empty>
+            </div>
+        {{/if}}
     </div>
-{{else}}
-    <div class="portal-account-card">
-        <div class="portal-empty-state">
-            <FaIcon @icon="users" class="text-2xl text-blue-500" />
-            <div class="font-semibold text-gray-900 dark:text-gray-100">{{t "portal.members.empty-company-title"}}</div>
-            <p>{{t "portal.members.empty-company-desc"}}</p>
-            <Button @type="primary" @icon="building" @text={{t "portal.members.convert-button"}} @onClick={{this.openConvertModal}} />
-        </div>
-    </div>
+</main>
+
+{{#if this.adding}}
+    <Cp::Sheet @title={{t "cp.members.add-title"}} @onClose={{this.closeAdd}} data-test-cp-member-sheet>
+        <:default>
+        <form class="cp-stack" id="cp-member-add" aria-label={{t "cp.members.add-title"}} {{on "submit" (perform this.addPersonnel)}}>
+            <div class="cp-field">
+                <label for="cp-member-name">{{t "cp.members.name"}}</label>
+                <span class="cp-input"><input id="cp-member-name" type="text" autocomplete="off" value={{this.personnelName}} placeholder={{t "cp.members.name-placeholder"}} {{on "input" (fn this.update "personnelName")}} /></span>
+            </div>
+            <div class="cp-field">
+                <label for="cp-member-email">{{t "cp.members.email"}}</label>
+                <span class="cp-input {{if this.emailError 'is-invalid'}}"><input id="cp-member-email" type="email" autocomplete="off" value={{this.personnelEmail}} placeholder={{t "cp.members.email-placeholder"}} aria-invalid={{if this.emailError "true"}} {{on "input" (fn this.update "personnelEmail")}} /></span>
+                {{#if this.emailError}}<small class="is-error" role="alert">{{this.emailError}}</small>{{/if}}
+            </div>
+            <div class="cp-field">
+                <span class="cp-label">{{t "cp.members.phone"}} <em>{{t "cp.common.optional"}}</em></span>
+                <span class="cp-input cp-phone"><PhoneInput @value={{this.personnelPhone}} @onInput={{this.setPhone}} aria-label={{t "cp.members.phone"}} /></span>
+            </div>
+            <div class="cp-stack is-tight" role="radiogroup" aria-label={{t "cp.members.role"}}>
+                <span class="cp-label">{{t "cp.members.role"}}</span>
+                {{#each this.roleOptions as |role|}}
+                    <button type="button" role="radio" class="cp-option" aria-checked={{if (eq role.value this.personnelRole) "true" "false"}} {{on "click" (fn this.selectRole role.value)}}>
+                        <span class="cp-radio"></span>
+                        <span class="cp-grow"><b>{{role.label}}</b><small>{{role.description}}</small></span>
+                    </button>
+                {{/each}}
+            </div>
+            <Cp::Toggle @label={{t "cp.members.let-sign-in"}} @help={{t "cp.members.let-sign-in-help"}} @checked={{this.createLogin}} @onChange={{this.setCreateLogin}} />
+        </form>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.closeAdd}}>{{t "cp.common.cancel"}}</button>
+            <button type="submit" form="cp-member-add" class="cp-btn is-primary" disabled={{or this.addPersonnel.isRunning (not this.canAddPersonnel)}} data-test-cp-member-save>{{t "cp.common.add"}}</button>
+        </:footer>
+    </Cp::Sheet>
 {{/if}}
 
+{{#if this.managing}}
+    <Cp::Sheet @title={{or this.managing.name this.managing.public_id}} @subtitle={{this.managing.email}} @onClose={{this.closeOne}} data-test-cp-member-manage>
+        <:default>
+        {{#if this.canManage}}
+            <div class="cp-stack is-tight" role="radiogroup" aria-label={{t "cp.members.role"}}>
+                <span class="cp-label">{{t "cp.members.role"}}</span>
+                {{#each this.roleOptions as |role|}}
+                    <button
+                        type="button"
+                        role="radio"
+                        class="cp-option"
+                        aria-checked={{if (eq role.value this.managing.role) "true" "false"}}
+                        disabled={{this.changeRole.isRunning}}
+                        {{on "click" (perform this.changeRole role.value)}}
+                        data-test-cp-member-role={{role.value}}
+                    >
+                        <span class="cp-radio"></span>
+                        <span class="cp-grow"><b>{{role.label}}</b><small>{{role.description}}</small></span>
+                    </button>
+                {{/each}}
+            </div>
+            <dl class="cp-kv">
+                <div><dt>{{t "cp.members.col-status"}}</dt><dd>{{this.managingStatus}}</dd></div>
+                {{#if this.managing.phone}}<div><dt>{{t "cp.members.phone"}}</dt><dd>{{this.managing.phone}}</dd></div>{{/if}}
+            </dl>
+            {{#if this.managing.email}}
+                <div class="cp-line is-wrap">
+                    <button type="button" class="cp-btn is-small" disabled={{this.resendLink.isRunning}} {{on "click" (perform this.resendLink)}} data-test-cp-member-resend>
+                        <FaIcon @icon="paper-plane" /><span>{{if this.managing.has_login (t "cp.members.resend") (t "cp.members.send-link")}}</span>
+                    </button>
+                </div>
+            {{/if}}
+            {{#if this.manageError}}<p class="is-error" role="alert">{{this.manageError}}</p>{{/if}}
+        {{else}}
+            <dl class="cp-kv">
+                <div><dt>{{t "cp.members.role"}}</dt><dd>{{this.managingRole}}</dd></div>
+                <div><dt>{{t "cp.members.col-status"}}</dt><dd>{{this.managingStatus}}</dd></div>
+                {{#if this.managing.phone}}<div><dt>{{t "cp.members.phone"}}</dt><dd>{{this.managing.phone}}</dd></div>{{/if}}
+            </dl>
+        {{/if}}
+        </:default>
+        <:footer>
+            {{#if this.canManage}}
+                <button type="button" class="cp-btn" {{on "click" (fn this.askRemove this.managing)}} data-test-cp-member-remove>{{t "cp.common.remove"}}</button>
+            {{/if}}
+            <button type="button" class="cp-btn is-primary" {{on "click" this.closeOne}}>{{t "cp.common.done"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}
+
+{{#if this.existing}}
+    <Cp::Sheet @title={{t "cp.members.existing-title" name=this.existing.name}} @onClose={{this.cancelExisting}} data-test-cp-member-existing>
+        <:default>
+        <p>{{t "cp.members.existing-text" email=this.personnelEmail}}</p>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.cancelExisting}}>{{t "cp.common.cancel"}}</button>
+            <button type="button" class="cp-btn is-primary" disabled={{this.addPersonnel.isRunning}} {{on "click" this.confirmExisting}} data-test-cp-member-existing-add>{{t "cp.members.existing-add"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}
+
+{{#if this.removing}}
+    <Cp::Sheet @title={{t "cp.members.remove-title" name=(or this.removing.name this.removing.public_id)}} @onClose={{this.cancelRemove}}>
+        <:default>
+        <p>{{t "cp.members.remove-text"}}</p>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.cancelRemove}}>{{t "cp.members.keep"}}</button>
+            <button type="button" class="cp-btn is-danger" disabled={{this.removePersonnel.isRunning}} {{on "click" (perform this.removePersonnel)}} data-test-cp-member-confirm-remove>{{t "cp.common.remove"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}
+
+{{#if this.converting}}
+    <Cp::Settings::ConvertSheet @onClose={{this.closeConvert}} @onConverted={{this.converted}} />
+{{/if}}

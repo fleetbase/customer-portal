@@ -32,6 +32,56 @@ export default class CustomerPortalOrderActionsService extends ResourceActionSer
         return yield this.loadOrders.perform({ query });
     }
 
+    /** The order list as plain JSON: `{ query, completed, active, limit }`. */
+    @task *loadOrderList(params = {}) {
+        const page = yield this.loadOrderPage.perform(params);
+        return page.orders;
+    }
+
+    /**
+     * One page of orders as plain JSON: `{ query, completed, active, limit, offset }`.
+     * Answers `{ orders, hasMore, nextOffset }`.
+     */
+    @task *loadOrderPage(params = {}) {
+        const query = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== '' && value !== false));
+        const response = yield this.fetch.get('orders', query, { namespace: NAMESPACE });
+        const orders = Array.isArray(response?.orders) ? response.orders : [];
+        const hasMore = typeof response?.has_more === 'boolean' ? response.has_more : orders.length >= Number(query.limit ?? 25);
+        return { orders, hasMore, nextOffset: response?.next_offset ?? Number(query.offset ?? 0) + orders.length };
+    }
+
+    /** Counts of active, completed and all orders. */
+    @task *loadOrderSummary() {
+        return yield this.fetch.get('orders/summary', {}, { namespace: NAMESPACE });
+    }
+
+    /** One order as plain JSON, with tracker data and ETA. */
+    @task *loadOrderDetails(id) {
+        const response = yield this.fetch.get(`orders/${id}`, {}, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
+    /** Cancel, with the reason when one is given, and answer with the order as plain JSON. */
+    @task *cancelOrderDetails(order, reason = null) {
+        const response = yield this.fetch.post(`orders/${this.identifier(order)}/cancel`, reason ? { reason } : {}, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
+    @task *rescheduleOrderDetails(order, scheduledAt) {
+        const response = yield this.fetch.post(`orders/${this.identifier(order)}/reschedule`, { scheduled_at: scheduledAt }, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
+    @task *attachOrderFiles(order, files = []) {
+        const response = yield this.fetch.post(`orders/${this.identifier(order)}/files`, { files }, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
+    @task *deleteOrderFile(order, fileId) {
+        const response = yield this.fetch.delete(`orders/${this.identifier(order)}/files/${fileId}`, {}, { namespace: NAMESPACE });
+        return response?.order ?? response;
+    }
+
     @task *loadOrder(id) {
         return yield this.fetch.get(`orders/${id}`, {}, normalizeOptions('order'));
     }
@@ -133,6 +183,7 @@ export default class CustomerPortalOrderActionsService extends ResourceActionSer
             service_quote_uuid: serviceQuote?.uuid ?? serviceQuote?.id ?? serviceQuote,
             purchase_rate_uuid: purchaseRate?.uuid ?? purchaseRate?.id ?? purchaseRate,
             files: (draft.files ?? []).map((file) => file?.uuid ?? file?.id ?? file).filter(Boolean),
+            custom_field_values: draft.customFields?.serialize?.() ?? draft.customFieldValues ?? [],
         };
     }
 

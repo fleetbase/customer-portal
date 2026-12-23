@@ -1,2 +1,97 @@
-{{page-title "TwoFa"}}
-{{outlet}}
+{{#if this.isChoosing}}
+    <div class="fb-auth-head">
+        <h1 class="fb-auth-title">{{t "cp.auth.two-fa.another-way-title"}}</h1>
+    </div>
+    <div class="fb-auth-options">
+        {{#each this.otherWays as |way|}}
+            <button type="button" class="fb-auth-option" disabled={{this.isBusy}} {{on "click" (fn this.sendCodeBy way.method)}} data-test-cp-two-fa-way={{way.method}}>
+                {{#if (eq way.method "sms")}}
+                    <FaIcon @icon="mobile-screen" aria-hidden="true" />
+                    <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.by-sms"}}</strong><span>{{way.to}}</span></span>
+                {{else if (eq way.method "email")}}
+                    <FaIcon @icon="envelope" aria-hidden="true" />
+                    <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.by-email"}}</strong><span>{{way.to}}</span></span>
+                {{else}}
+                    <FaIcon @icon="shield-halved" aria-hidden="true" />
+                    <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.app"}}</strong><span>{{t "cp.auth.two-fa.app-hint"}}</span></span>
+                {{/if}}
+            </button>
+        {{else}}
+            <button type="button" class="fb-auth-option" disabled={{this.isBusy}} {{on "click" this.sendCodeInstead}} data-test-cp-two-fa-send>
+                <FaIcon @icon="envelope" aria-hidden="true" />
+                <span class="fb-auth-option-text"><strong>{{t "cp.auth.two-fa.send-instead"}}</strong><span>{{t "cp.auth.two-fa.send-hint"}}</span></span>
+            </button>
+        {{/each}}
+    </div>
+    <div class="fb-auth-links">
+        <button type="button" class="fb-auth-link" {{on "click" this.closeChoosing}}>{{t "cp.common.back"}}</button>
+    </div>
+{{else}}
+    <div class="fb-auth-head">
+        <h1 class="fb-auth-title">
+            {{#if this.isAuthenticatorApp}}{{t "cp.auth.two-fa.app-title"}}{{else if this.isSms}}{{t "cp.auth.two-fa.sms-title"}}{{else}}{{t "cp.auth.two-fa.email-title"}}{{/if}}
+        </h1>
+        <p class="fb-auth-lede">
+            {{#if this.isAuthenticatorApp}}{{t "cp.auth.two-fa.app-text"}}{{else}}{{t "cp.auth.two-fa.sent-to" to=this.maskedIdentity}}{{/if}}
+        </p>
+    </div>
+
+    {{#if this.resent}}
+        <Cp::Note @tone="ok" @title={{t "cp.auth.code.resent-title"}} @text={{t "cp.auth.code.resent-text"}} data-test-cp-two-fa-resent />
+    {{/if}}
+
+    <form class="fb-auth-code-form" aria-busy={{if this.verifyCode.isRunning "true" "false"}} {{on "submit" (perform this.verifyCode)}} data-test-portal-two-fa>
+        {{#each (array this.attempt) key="@identity"}}
+            <OtpInput
+                @variant="boxes"
+                @size={{6}}
+                @value={{this.verificationCode}}
+                @ariaLabel={{t "cp.auth.code.label"}}
+                @isInvalid={{if this.error true false}}
+                @onInput={{this.changeCode}}
+                @onInputCompleted={{this.completeCode}}
+                readonly={{this.verifyCode.isRunning}}
+                aria-describedby={{if this.error "cp-two-fa-error"}}
+                data-test-portal-two-fa-code
+            />
+        {{/each}}
+        {{#if this.error}}
+            <p id="cp-two-fa-error" class="fb-auth-error is-centered" role="alert">{{this.error}}</p>
+        {{/if}}
+        <button type="submit" class="fb-auth-submit" disabled={{or this.isBusy (not this.isComplete)}} data-test-cp-two-fa-submit>
+            {{#if this.verifyCode.isRunning}}
+                <Spinner />
+            {{/if}}
+            {{t "cp.auth.continue"}}
+        </button>
+        {{#unless this.isAuthenticatorApp}}
+            <div class="fb-auth-row">
+                {{#if this.countdownReady}}
+                    <span>
+                        {{t "cp.auth.code.expires-in"}}
+                        <Countdown @expiry={{this.twoFactorSessionExpiresAfter}} @onCountdownEnd={{this.handleCodeExpired}} />
+                    </span>
+                {{else if this.isCodeExpired}}
+                    <span>{{t "cp.auth.code.expired-short"}}</span>
+                {{/if}}
+            </div>
+        {{/unless}}
+    </form>
+
+    <div class="fb-auth-links">
+        {{#unless this.isAuthenticatorApp}}
+            <button type="button" class="fb-auth-link" disabled={{this.isBusy}} {{on "click" (perform this.resendCode)}} data-test-cp-two-fa-resend>{{t "cp.auth.code.send-new"}}</button>
+        {{/unless}}
+        {{#if (or this.startedWithApp this.hasOtherWays)}}
+            <button type="button" class="fb-auth-link" disabled={{this.isBusy}} {{on "click" this.chooseAnotherWay}} data-test-cp-two-fa-another-way>{{t
+                    "cp.auth.two-fa.another-way"
+                }}</button>
+        {{/if}}
+    </div>
+{{/if}}
+
+<div class="fb-auth-links">
+    <button type="button" class="fb-auth-link is-muted" disabled={{this.isBusy}} {{on "click" (perform this.cancelTwoFactor)}} data-test-cp-two-fa-cancel>{{t
+            "cp.auth.two-fa.cancel"
+        }}</button>
+</div>

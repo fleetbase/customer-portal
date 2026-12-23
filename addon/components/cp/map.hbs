@@ -1,0 +1,21 @@
+<div class="cp-map {{if @picking 'is-picking'}} {{if this.isLoading 'is-loading'}}" role={{if @interactive "region" "img"}} aria-label={{or @label (t "cp.map.label")}} ...attributes>
+    <div
+        class="cp-map-holder"
+        {{did-insert this.setup}}
+        {{did-update this.start this.provider}}
+        {{did-update this.draw @pins @route @stops @driver @picked}}
+        {{did-update this.pickingChanged @picking}}
+        {{will-destroy this.teardown}}
+    ></div>
+    {{#if this.canSwitch}}
+        <div class="cp-map-switch">
+            <button type="button" class="cp-icon-btn is-chrome" aria-label={{t "cp.map.choose"}} title={{t "cp.map.choose"}} aria-expanded={{if this.menuOpen "true" "false"}} {{on "click" this.toggleMenu}} data-test-cp-map-switch><FaIcon @icon="layer-group" /></button>
+            {{#if this.menuOpen}}
+                <div class="cp-map-menu" role="radiogroup" aria-label={{t "cp.map.choose"}}>
+                    <button type="button" role="radio" aria-checked={{if (eq this.provider "leaflet") "true" "false"}} {{on "click" (fn this.choose "leaflet")}}><span class="cp-radio"></span>{{t "cp.map.leaflet"}}</button>
+                    <button type="button" role="radio" aria-checked={{if (eq this.provider "google") "true" "false"}} {{on "click" (fn this.choose "google")}} data-test-cp-map-google><span class="cp-radio"></span>{{t "cp.map.google"}}</button>
+                </div>
+            {{/if}}
+        </div>
+    {{/if}}
+</div>

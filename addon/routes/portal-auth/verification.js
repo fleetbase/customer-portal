@@ -4,7 +4,6 @@ import { inject as service } from '@ember/service';
 export default class PortalAuthVerificationRoute extends Route {
     @service session;
     @service fetch;
-    @service hostRouter;
 
     queryParams = {
         token: {
@@ -19,21 +18,29 @@ export default class PortalAuthVerificationRoute extends Route {
         },
     };
 
-    beforeModel(transition) {
-        let { token } = transition.to.queryParams;
+    /** An old link says so on the page, with a way back to sign in. */
+    async model(params) {
+        const restored = await this.session.store.restore();
+        const email = restored?.email;
 
-        return this.session.store.restore().then(({ email }) => {
-            return this.fetch.post('auth/validate-verification-session', { email, token }).then(({ valid }) => {
-                if (!valid) {
-                    return this.hostRouter.transitionTo('portal-auth.login');
-                }
-            });
-        });
+        try {
+            const { valid } = await this.fetch.post('auth/validate-verification-session', { email, token: params.token });
+            return { email, valid: Boolean(valid) };
+        } catch {
+            return { email, valid: false };
+        }
     }
 
-    async setupController(controller) {
+    setupController(controller, model) {
         super.setupController(...arguments);
-        let { email } = await this.session.store.restore();
-        controller.email = email;
+        controller.email = model.email;
+        controller.isExpired = !model.valid;
+        controller.startWaiting();
+    }
+
+    resetController(controller, isExiting) {
+        if (isExiting) {
+            controller.reset();
+        }
     }
 }

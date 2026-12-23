@@ -1,0 +1,37 @@
+<main class="cp-main" data-test-cp-more>
+    <div class="cp-head"><div class="cp-grow"><h1>{{t "cp.nav.more"}}</h1></div></div>
+
+    <div class="cp-card is-flush">
+        <LinkTo @route="portal.settings.account" class="cp-row">
+            <Cp::Avatar @user={{this.currentUser}} />
+            <span class="cp-grow"><b>{{this.currentUser.name}}</b><small>{{this.currentUser.email}}</small></span>
+            <FaIcon @icon="chevron-right" />
+        </LinkTo>
+    </div>
+
+    <div class="cp-card is-flush">
+        <LinkTo @route="portal.support" class="cp-row"><span class="cp-row-icon"><FaIcon @icon="comment" /></span><span class="cp-grow"><b>{{t "cp.nav.support"}}</b></span><FaIcon @icon="chevron-right" /></LinkTo>
+        <LinkTo @route="portal.documents" class="cp-row"><span class="cp-row-icon"><FaIcon @icon="folder" /></span><span class="cp-grow"><b>{{t "cp.nav.documents"}}</b></span><FaIcon @icon="chevron-right" /></LinkTo>
+        <LinkTo @route="portal.address-book" class="cp-row"><span class="cp-row-icon"><FaIcon @icon="address-book" /></span><span class="cp-grow"><b>{{t "cp.nav.address-book"}}</b></span><FaIcon @icon="chevron-right" /></LinkTo>
+        <RegistryYield @type="menu" @registry="customer-portal:sidebar" as |menuItem|>
+            <a href="#" class="cp-row" {{on "click" (fn this.openMenuItem menuItem)}}><span class="cp-row-icon"><FaIcon @icon={{or menuItem.icon "puzzle-piece"}} /></span><span class="cp-grow"><b>{{menuItem.title}}</b></span><FaIcon @icon="chevron-right" /></a>
+        </RegistryYield>
+    </div>
+
+    <div class="cp-card is-flush">
+        <LinkTo @route="portal.settings.account" class="cp-row"><span class="cp-row-icon"><FaIcon @icon="user" /></span><span class="cp-grow"><b>{{t "cp.nav.account"}}</b></span><FaIcon @icon="chevron-right" /></LinkTo>
+        <LinkTo @route="portal.settings.members" class="cp-row"><span class="cp-row-icon"><FaIcon @icon="users" /></span><span class="cp-grow"><b>{{t "cp.nav.members"}}</b></span><FaIcon @icon="chevron-right" /></LinkTo>
+        <LinkTo @route="portal.notifications" class="cp-row"><span class="cp-row-icon"><FaIcon @icon="bell" /></span><span class="cp-grow"><b>{{t "cp.nav.notifications"}}</b></span><FaIcon @icon="chevron-right" /></LinkTo>
+        <button type="button" class="cp-row" {{on "click" this.openLanguage}}><span class="cp-row-icon"><FaIcon @icon="globe" /></span><span class="cp-grow"><b>{{t "cp.menu.language"}}</b></span><span class="cp-muted">{{this.languageLabel}}</span><FaIcon @icon="chevron-right" /></button>
+        <div class="cp-more-switch">
+            <Cp::Toggle @label={{t "cp.menu.dark-mode"}} @checked={{this.isDark}} @onChange={{this.toggleDark}} />
+        </div>
+    </div>
+
+    <div class="cp-card is-flush">
+        <button type="button" class="cp-row" {{on "click" this.invalidateSession}}><span class="cp-row-icon"><FaIcon @icon="arrow-right-from-bracket" /></span><span class="cp-grow"><b>{{t "cp.menu.sign-out"}}</b></span></button>
+    </div>
+</main>
+{{#if this.languageOpen}}
+    <Cp::LanguageSheet @onClose={{this.closeLanguage}} />
+{{/if}}

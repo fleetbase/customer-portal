@@ -1,1 +1,22 @@
-<Portal::Order::Form @model={{this.model}} />
+{{#if this.start}}
+    <Cp::NewOrder @model={{this.start}} />
+{{else}}
+    <main class="cp-main {{unless this.failed 'is-full'}}">
+        {{#if this.failed}}
+            <Cp::Note @tone="critical" @title={{t "cp.new-order.load-failed"}} @text={{t "cp.new-order.load-failed-text"}}>
+                <button type="button" class="cp-link" {{on "click" (perform this.load)}}>{{t "cp.common.try-again"}}</button>
+            </Cp::Note>
+        {{else}}
+            <div class="cp-no">
+                <div class="cp-no-panel">
+                    <div class="cp-no-top">
+                        <div class="cp-line cp-skel-top"><span class="cp-skel cp-grow"><i class="cp-bone is-thin"></i><i class="cp-bone"></i></span></div>
+                        <div class="cp-no-bars"><i></i><i></i><i></i><i></i></div>
+                    </div>
+                    <div class="cp-no-body"><Cp::Skel @kind="form" @rows={{3}} /></div>
+                </div>
+                <div class="cp-no-map cp-desk-only"><div class="cp-skel-map"></div></div>
+            </div>
+        {{/if}}
+    </main>
+{{/if}}

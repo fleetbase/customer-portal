@@ -1,0 +1,83 @@
+<section class="cp-card is-flush" aria-labelledby="cp-order-docs" data-test-cp-order-documents>
+    <div class="cp-card-head">
+        <h2 id="cp-order-docs">{{t "cp.orders.d.documents"}}</h2>
+        <button type="button" class="cp-link" {{on "click" this.openAdd}} data-test-cp-order-add-docs>{{t "cp.common.add"}}</button>
+    </div>
+    {{#each this.rows as |row|}}
+        <div class="cp-row">
+            <span class="cp-row-icon"><FaIcon @icon={{row.icon}} /></span>
+            <span class="cp-grow"><b>{{row.name}}</b>{{#if row.sub}}<small>{{row.sub}}</small>{{/if}}</span>
+            <span class="cp-line cp-orders-row-actions">
+                <button type="button" class="cp-icon-btn" aria-label={{t "cp.orders.d.download-name" name=row.name}} {{on "click" (fn this.download row.file)}}><FaIcon
+                        @icon="download"
+                    /></button>
+                <button type="button" class="cp-icon-btn" aria-label={{t "cp.orders.d.delete-name" name=row.name}} {{on "click" (fn this.askDelete row)}}><FaIcon
+                        @icon="trash-can"
+                    /></button>
+            </span>
+        </div>
+    {{else}}
+        <p class="cp-muted cp-orders-card-empty">{{t "cp.orders.d.no-documents"}}</p>
+    {{/each}}
+</section>
+
+{{#if this.adding}}
+    <Cp::Sheet @title={{t "cp.orders.d.add-documents"}} @onClose={{this.closeAdd}}>
+        <:default>
+        {{#let (file-queue name="customer-portal-order-detail-files" onFileAdded=(perform this.queueFile)) as |queue|}}
+            <FileDropzone @queue={{queue}} class="cp-od-drop" as |dropzone|>
+                <FaIcon @icon="paperclip" @size="lg" />
+                {{#if dropzone.active}}
+                    <b>{{t "cp.orders.d.drop-now"}}</b>
+                {{else}}
+                    <b><span class="cp-desk-only">{{t "cp.orders.d.drop-here"}}</span><span class="cp-phone-only">{{t "cp.orders.d.photo-or-file"}}</span></b>
+                    <span>{{t "cp.orders.d.kinds"}}</span>
+                {{/if}}
+                <FileUpload
+                    @name="customer-portal-order-detail-files"
+                    @for="customer-portal-order-detail-files"
+                    @accept={{this.accept}}
+                    @multiple={{true}}
+                    @onFileAdded={{perform this.queueFile}}
+                >
+                    <span class="cp-btn is-small" role="button" tabindex="0">{{t "cp.orders.d.choose-files"}}</span>
+                </FileUpload>
+            </FileDropzone>
+        {{/let}}
+        {{#if (or this.uploadQueue.length this.rejected.length)}}
+            <div class="cp-card is-flush">
+                {{#each this.uploadQueue as |file|}}
+                    <div class="cp-row">
+                        <span class="cp-row-icon"><FaIcon @icon="file-lines" /></span>
+                        <span class="cp-grow"><b>{{file.name}}</b><small>{{t "cp.orders.d.uploading" percent=(round file.progress)}}</small></span>
+                    </div>
+                {{/each}}
+                {{#each this.rejected as |entry|}}
+                    <div class="cp-row is-alert">
+                        <span class="cp-row-icon"><FaIcon @icon="triangle-exclamation" /></span>
+                        <span class="cp-grow"><b>{{entry.name}}</b><small>{{t "cp.orders.d.kind-not-taken"}}</small></span>
+                        <button type="button" class="cp-icon-btn" aria-label={{t "cp.common.remove"}} {{on "click" (fn this.removeRejected entry)}}><FaIcon @icon="xmark" /></button>
+                    </div>
+                {{/each}}
+            </div>
+        {{/if}}
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn is-primary" {{on "click" this.closeAdd}}>{{t "cp.common.done"}}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}
+
+{{#if this.deleting}}
+    <Cp::Sheet @title={{t "cp.orders.d.delete-title" name=this.deleting.name}} @onClose={{this.keep}}>
+        <:default>
+        <p>{{t "cp.orders.d.delete-text"}}</p>
+        </:default>
+        <:footer>
+            <button type="button" class="cp-btn" {{on "click" this.keep}}>{{t "cp.common.keep"}}</button>
+            <button type="button" class="cp-btn is-danger" disabled={{this.deleteFile.isRunning}} {{on "click" (perform this.deleteFile)}} data-test-cp-order-delete-doc>{{t
+                    "cp.common.delete"
+                }}</button>
+        </:footer>
+    </Cp::Sheet>
+{{/if}}

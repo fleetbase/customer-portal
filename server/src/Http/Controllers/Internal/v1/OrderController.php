@@ -3,6 +3,7 @@
 namespace Fleetbase\CustomerPortal\Http\Controllers\Internal\v1;
 
 use Fleetbase\CustomerPortal\Services\PortalAccountResolver;
+use Fleetbase\CustomerPortal\Services\PortalBillingService;
 use Fleetbase\CustomerPortal\Services\PortalConfigService;
 use Fleetbase\CustomerPortal\Services\PortalOrderService;
 use Fleetbase\FleetOps\Http\Resources\v1\Order as OrderResource;
@@ -15,6 +16,7 @@ use Fleetbase\FleetOps\Models\PurchaseRate;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Models\CustomField;
 use Fleetbase\Models\Transaction;
 use Fleetbase\Models\TransactionItem;
 use Illuminate\Http\Request;
@@ -27,9 +29,17 @@ class OrderController extends Controller
         protected PortalAccountResolver $accountResolver,
         protected PortalOrderService $orderService,
         protected PortalConfigService $portalConfig,
+        protected PortalBillingService $billingService,
     ) {
     }
 
+    /**
+     * The account's orders, newest first, a page at a time.
+     *
+     * Query: `query` (search text), `completed=1` (delivered only), `active=1` (not
+     * delivered, cancelled or failed), `limit` (1 to 100, 25 by default) and `offset`.
+     * Answers `{ orders, has_more, next_offset }`.
+     */
     public function orders(Request $request)
     {
         $context = $this->accountResolver->resolve();
@@ -37,16 +47,24 @@ class OrderController extends Controller
 
         if ($request->boolean('completed')) {
             $query->whereIn('status', ['completed', 'done']);
+        } elseif ($request->boolean('active')) {
+            $query->whereNotIn('status', ['completed', 'done', 'canceled', 'cancelled', 'failed']);
         }
 
         if ($request->filled('query')) {
             $query->search($request->input('query'));
         }
 
-        $orders = $query->latest()->limit((int) $request->input('limit', 25))->get();
+        $limit  = max(1, min((int) $request->input('limit', 25), 100));
+        $offset = max(0, (int) $request->input('offset', 0));
+        $orders = $query->latest()->skip($offset)->take($limit + 1)->get();
+        $more   = $orders->count() > $limit;
+        $orders = $orders->take($limit);
 
         return response()->json([
-            'orders' => OrderResource::collection($orders)->resolve(),
+            'orders'      => OrderResource::collection($orders)->resolve(),
+            'has_more'    => $more,
+            'next_offset' => $more ? $offset + $limit : null,
         ]);
     }
 
@@ -93,6 +111,7 @@ class OrderController extends Controller
             'pod_required'               => 'nullable|boolean',
             'pod_method'                 => 'nullable|string',
             'files'                      => 'nullable|array',
+            'custom_field_values'        => 'nullable|array',
         ]);
 
         $enabledOrderConfigIds = $this->portalConfig->enabledOrderConfigIds();
@@ -180,6 +199,7 @@ class OrderController extends Controller
 
         $order = $this->reconcileOrderTransaction($order->fresh());
         $order->attachFiles($request->input('files', []));
+        $order->syncCustomFieldValues($this->orderService->customFieldValuesForConfig((array) $request->input('custom_field_values', []), CustomField::where('subject_uuid', $orderConfig->uuid)->pluck('uuid')->all()));
 
         $request->merge(['with_tracker_data' => true, 'with_eta' => true]);
 
@@ -449,14 +469,35 @@ class OrderController extends Controller
         ]);
     }
 
+    /**
+     * Cancel an order. An optional `reason` (up to 500 characters) is kept on the order
+     * (`meta.customer_portal.cancel_reason`) and, where Fleet-Ops supports it, becomes
+     * the details of the canceled status that the canceled notifications read.
+     */
     public function cancelOrder(Request $request, string $id)
     {
+        $request->validate(['reason' => 'nullable|string|max:500']);
+
         $context = $this->accountResolver->resolve();
         $order   = $this->orderService->resolveOrder($id, $context);
 
         abort_if(in_array($order->status, ['completed', 'done', 'canceled', 'cancelled']), 422, 'This order can no longer be canceled.');
 
-        $order->update(['status' => 'canceled']);
+        $reason = trim((string) $request->input('reason', ''));
+        if ($reason !== '') {
+            $meta = (array) ($order->meta ?? []);
+            data_set($meta, 'customer_portal.cancel_reason', $reason);
+            data_set($meta, 'customer_portal.canceled_by_uuid', session('user'));
+            $order->meta = $meta;
+            $order->save();
+        }
+
+        if (method_exists($order, 'cancelWithReason')) {
+            $order->cancelWithReason($reason !== '' ? $reason : null);
+        } else {
+            $order->update(['status' => 'canceled']);
+        }
+
         $request->merge(['with_tracker_data' => true, 'with_eta' => true]);
 
         return response()->json([
@@ -557,7 +598,33 @@ class OrderController extends Controller
         $data['tracking_statuses'] = TrackingStatusResource::collection($order->trackingStatuses)->resolve();
         $data['transaction']       = $order->transaction ? $order->transaction->toArray() : null;
         $data['proofs']            = ProofResource::collection($order->proofs)->resolve();
+        $data['cancel_reason']     = $this->cancelReason($order);
+        $data['invoice']           = $this->billingService->invoiceForOrder($order, $this->accountResolver->resolve());
 
         return $data;
+    }
+
+    /**
+     * Why the order was cancelled: the reason the customer gave, else the details of
+     * the canceled status (a reason the courier gave).
+     */
+    protected function cancelReason(Order $order): ?string
+    {
+        if (!in_array($order->status, ['canceled', 'cancelled'])) {
+            return null;
+        }
+
+        $reason = data_get($order->meta, 'customer_portal.cancel_reason');
+        if (filled($reason)) {
+            return $reason;
+        }
+
+        $status = $order->trackingStatuses
+            ->filter(fn ($status) => in_array(strtolower((string) $status->code), ['canceled', 'cancelled']))
+            ->sortByDesc('created_at')
+            ->first();
+        $details = $status?->details;
+
+        return filled($details) && !in_array(strtolower(trim($details)), ['order was canceled', 'order was cancelled', 'order canceled', 'order cancelled']) ? $details : null;
     }
 }

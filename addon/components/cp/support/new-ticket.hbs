@@ -1,0 +1,82 @@
+<Cp::Sheet @title={{t "cp.support.new-ticket"}} @subtitle={{this.subtitle}} @wide={{true}} @onClose={{@onClose}} data-test-cp-new-ticket-sheet>
+    <:default>
+    <form id="cp-new-ticket" class="cp-stack" novalidate {{on "submit" this.submit}}>
+        <div class="cp-field">
+            <label for="cp-ticket-subject">{{t "cp.support.form.subject"}}</label>
+            <span class="cp-input {{if this.subjectError 'is-invalid'}}">
+                <input id="cp-ticket-subject" type="text" maxlength="191" placeholder={{t "cp.support.form.subject-placeholder"}} value={{this.title}} aria-invalid={{if this.subjectError "true" "false"}} {{on "input" (fn this.set "title")}} />
+            </span>
+            {{#if this.subjectError}}<small class="is-error">{{t "cp.support.form.subject-error"}}</small>{{/if}}
+        </div>
+
+        <div class="cp-field">
+            <label for="cp-ticket-order">{{t "cp.support.form.order"}} <em>{{t "cp.common.optional"}}</em></label>
+            <span class="cp-input">
+                <FaIcon @icon="box" />
+                <select id="cp-ticket-order" {{on "change" (fn this.set "orderId")}}>
+                    <option value="" selected={{not this.orderId}}>{{t "cp.support.form.no-order"}}</option>
+                    {{#each this.orderOptions as |choice|}}
+                        <option value={{choice.value}} selected={{eq choice.value this.orderId}}>{{choice.label}}</option>
+                    {{/each}}
+                </select>
+            </span>
+        </div>
+
+        <div class="cp-g2">
+            <div class="cp-field">
+                <label for="cp-ticket-category">{{t "cp.support.form.about"}}</label>
+                <span class="cp-input">
+                    <select id="cp-ticket-category" {{on "change" (fn this.set "category")}}>
+                        <option value="" selected={{not this.category}}>{{t "cp.support.form.choose-one"}}</option>
+                        {{#each this.categories as |choice|}}
+                            <option value={{choice.value}} selected={{eq choice.value this.category}}>{{choice.label}}</option>
+                        {{/each}}
+                    </select>
+                </span>
+                <small>{{t "cp.support.form.about-help"}}</small>
+            </div>
+            <div class="cp-field">
+                <label for="cp-ticket-priority">{{t "cp.support.form.priority"}}</label>
+                <span class="cp-input">
+                    <select id="cp-ticket-priority" {{on "change" (fn this.set "priority")}}>
+                        {{#each this.priorities as |choice|}}
+                            <option value={{choice.value}} selected={{eq choice.value this.priority}}>{{choice.label}}</option>
+                        {{/each}}
+                    </select>
+                </span>
+            </div>
+        </div>
+
+        <div class="cp-field">
+            <label for="cp-ticket-details">{{t "cp.support.form.details"}}</label>
+            <textarea id="cp-ticket-details" class="cp-textarea {{if this.detailsError 'is-invalid'}}" rows="5" placeholder={{t "cp.support.form.details-placeholder"}} aria-invalid={{if this.detailsError "true" "false"}} {{on "input" (fn this.set "report")}}>{{this.report}}</textarea>
+            {{#if this.detailsError}}<small class="is-error">{{t "cp.support.form.details-error"}}</small>{{/if}}
+        </div>
+
+        <div class="cp-field">
+            <span class="cp-label">{{t "cp.support.form.files"}} <em>{{t "cp.common.optional"}}</em></span>
+            <div class="cp-attach-field">
+                <Cp::Support::Attachments @name="new-ticket" @labelled={{true}} @files={{this.files}} @onChange={{this.setFiles}} />
+                <small>{{t "cp.support.form.files-help"}}</small>
+            </div>
+        </div>
+
+        <div class="cp-field">
+            <label for="cp-ticket-tag">{{t "cp.support.form.tags"}} <em>{{t "cp.common.optional"}}</em></label>
+            <div class="cp-line is-wrap">
+                {{#each this.tags as |tag index|}}
+                    <span class="cp-tag">{{tag}}<button type="button" aria-label={{t "cp.support.form.remove-tag" tag=tag}} {{on "click" (fn this.removeTag index)}}><FaIcon @icon="xmark" @size="xs" /></button></span>
+                {{/each}}
+                <span class="cp-input cp-ticket-tag-input">
+                    <input id="cp-ticket-tag" type="text" maxlength="80" placeholder={{t "cp.support.form.tag-placeholder"}} value={{this.tagDraft}} {{on "input" (fn this.set "tagDraft")}} {{on "keydown" this.tagKey}} />
+                </span>
+                <button type="button" class="cp-btn is-small" disabled={{not this.tagDraft}} {{on "click" this.addTag}}><FaIcon @icon="plus" /><span>{{t "cp.common.add"}}</span></button>
+            </div>
+        </div>
+    </form>
+    </:default>
+    <:footer>
+        <button type="button" class="cp-btn" {{on "click" @onClose}}>{{t "cp.common.cancel"}}</button>
+        <button type="submit" form="cp-new-ticket" class="cp-btn is-primary" disabled={{this.send.isRunning}} data-test-cp-ticket-send>{{if this.send.isRunning (t "cp.support.form.sending") (t "cp.support.form.send")}}</button>
+    </:footer>
+</Cp::Sheet>

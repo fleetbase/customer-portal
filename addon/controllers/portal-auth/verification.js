@@ -2,215 +2,149 @@ import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { later } from '@ember/runloop';
-import { not } from '@ember/object/computed';
+import { later, cancel } from '@ember/runloop';
 import { task } from 'ember-concurrency';
+
+/** After this long without a code, the page offers to send another. */
+const WAIT_TIMEOUT = 1000 * 60 * 1.25;
 
 export default class PortalAuthVerificationController extends Controller {
     @service fetch;
     @service notifications;
-    @service modalsManager;
-    @service currentUser;
     @service hostRouter;
     @service session;
     @service intl;
 
-    /**
-     * The session paramerer.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
+    /** The verification session and its token, from the link or the sign-in. */
     @tracked hello;
-
-    /**
-     * The token paramerer.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
     @tracked token;
 
-    /**
-     * Validation state tracker.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
-    @tracked isReadyToSubmit = false;
-
-    /**
-     * The request timeout to trigger alternative verification options.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
-    @tracked waitTimeout = 1000 * 60 * 1.25;
-
-    /**
-     * Determines if Fleetbase is still awaiting verification after a certain time.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
-    @tracked stillWaiting = false;
-
-    /**
-     * The input code.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
+    /** The code, typed or from the link. */
     @tracked code;
 
-    /**
-     * The email to verify.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
+    /** The email being confirmed, and a phone to text the code to instead. */
     @tracked email;
+    @tracked phone;
 
-    /**
-     * The query param for the session token.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
-    @tracked queryParams = ['hello', 'token'];
+    /** The verification session ended. */
+    @tracked isExpired = false;
 
-    /**
-     * The boolean opposite of `isReadyToSubmit`
-     *
-     * @memberof OnboardVerifyEmailController
-     */
-    @not('isReadyToSubmit') isNotReadyToSubmit;
+    /** The "No code yet?" page is open. */
+    @tracked isHelping = false;
 
-    /**
-     * Creates an instance of OnboardVerifyEmailController.
-     * @memberof OnboardVerifyEmailController
-     */
-    constructor() {
-        super(...arguments);
+    /** The code was sent again (`email`) or by text (`sms`). */
+    @tracked sentBy = null;
 
-        later(
-            this,
-            () => {
-                this.stillWaiting = true;
-            },
-            this.waitTimeout
-        );
+    /** Some time passed without a code: offer help. */
+    @tracked stillWaiting = false;
+
+    /** Why the code was refused, under the boxes. */
+    @tracked error = null;
+
+    /** Each wrong code draws a fresh set of boxes. */
+    @tracked attempt = 0;
+
+    queryParams = ['hello', 'token', 'code'];
+
+    get isComplete() {
+        return String(this.code ?? '').length >= 6;
     }
 
-    /**
-     * Allow user to manually trigger no code received prompt.
-     *
-     * @memberof AuthVerificationController
-     */
-    @action onDidntReceiveCode() {
-        this.stillWaiting = true;
+    get isBusy() {
+        return this.verifyCode.isRunning || this.resendEmail.isRunning || this.resendBySms.isRunning;
     }
 
-    /**
-     * Validates the input
-     *
-     * @param {InputEvent} { target: { value } }
-     * @memberof OnboardVerifyEmailController
-     */
-    @action validateInput({ target: { value } }) {
-        if (value.length > 5) {
-            this.isReadyToSubmit = true;
-        } else {
-            this.isReadyToSubmit = false;
+    startWaiting() {
+        cancel(this.waitTimer);
+        this.stillWaiting = false;
+        this.waitTimer = later(this, () => (this.stillWaiting = true), WAIT_TIMEOUT);
+    }
+
+    reset() {
+        cancel(this.waitTimer);
+        this.isHelping = false;
+        this.sentBy = null;
+        this.error = null;
+        this.attempt = 0;
+    }
+
+    @action changeCode(code) {
+        this.code = String(code ?? '').trim();
+        this.error = null;
+    }
+
+    @action completeCode(code) {
+        this.changeCode(code);
+        return this.verifyCode.perform();
+    }
+
+    @action openHelp() {
+        this.isHelping = true;
+    }
+
+    @action closeHelp() {
+        this.isHelping = false;
+    }
+
+    @task({ drop: true }) *verifyCode(event) {
+        event?.preventDefault?.();
+        if (!this.isComplete) {
+            return;
         }
-    }
 
-    /**
-     * Validates input on the first render
-     *
-     * @param {HTMLElement} el
-     * @memberof AuthVerificationController
-     */
-    @action validateInitInput(el) {
-        const value = el.value;
-        if (value.length > 5) {
-            this.isReadyToSubmit = true;
-        } else {
-            this.isReadyToSubmit = false;
-        }
-    }
-
-    /**
-     * Submits to verify code.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
-    @task *verifyCode() {
         try {
             const { status, token } = yield this.fetch.post('auth/verify-email', { token: this.token, code: this.code, email: this.email, authenticate: true });
             if (status === 'ok') {
-                this.notifications.success('Email successfully verified!');
+                this.notifications.success(this.intl.t('cp.auth.verify.done'));
 
                 if (token) {
-                    this.notifications.info(`Welcome to ${this.intl.t('app.name')}`);
                     this.session.manuallyAuthenticate(token);
-
                     return this.hostRouter.transitionTo('customer-portal.portal');
                 }
 
                 return this.hostRouter.transitionTo('customer-portal.portal-auth.login');
             }
+            this.error = this.intl.t('cp.auth.code.wrong');
+        } catch (error) {
+            const message = String(error?.message ?? '');
+            this.error = /expired/i.test(message) ? this.intl.t('cp.auth.code.expired') : this.intl.t('cp.auth.code.wrong');
+        }
+
+        this.code = '';
+        this.attempt++;
+    }
+
+    @task({ drop: true }) *resendEmail(event) {
+        event?.preventDefault?.();
+        if (!this.email) {
+            this.notifications.error(this.intl.t('cp.auth.verify.no-email'));
+            return;
+        }
+
+        try {
+            yield this.fetch.post('onboard/send-verification-email', { email: this.email, session: this.hello });
+            this.sentBy = 'email';
+            this.isHelping = false;
+            this.startWaiting();
         } catch (error) {
             this.notifications.serverError(error);
         }
     }
-    /**
-     * Action to resend verification code by SMS.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
-    @action resendBySms() {
-        this.modalsManager.show('modals/verify-by-sms', {
-            title: 'Verify Account by Phone',
-            acceptButtonText: 'Send',
-            phone: this.currentUser.phone,
-            confirm: async (modal) => {
-                modal.startLoading();
-                const phone = modal.getOption('phone');
-                if (!phone) {
-                    this.notifications.error('No phone number provided.');
-                }
 
-                try {
-                    await this.fetch.post('onboard/send-verification-sms', { phone, session: this.hello });
-                    this.notifications.success('Verification code SMS sent!');
-                    modal.done();
-                } catch (error) {
-                    this.notifications.serverError(error);
-                    modal.stopLoading();
-                }
-            },
-        });
-    }
+    @task({ drop: true }) *resendBySms(event) {
+        event?.preventDefault?.();
+        if (!this.phone) {
+            this.notifications.error(this.intl.t('cp.auth.verify.no-phone'));
+            return;
+        }
 
-    /**
-     * Action to resend verification code by email.
-     *
-     * @memberof OnboardVerifyEmailController
-     */
-    @action resendEmail() {
-        this.modalsManager.show('modals/resend-verification-email', {
-            title: 'Resend Verification Code',
-            acceptButtonText: 'Send',
-            email: this.currentUser.email,
-            confirm: async (modal) => {
-                modal.startLoading();
-                const email = modal.getOption('email');
-                if (!email) {
-                    this.notifications.error('No email number provided.');
-                }
-
-                try {
-                    await this.fetch.post('onboard/send-verification-email', { email, session: this.hello });
-                    this.notifications.success('Verification code email sent!');
-                    modal.done();
-                } catch (error) {
-                    this.notifications.serverError(error);
-                    modal.stopLoading();
-                }
-            },
-        });
+        try {
+            yield this.fetch.post('onboard/send-verification-sms', { phone: this.phone, session: this.hello });
+            this.sentBy = 'sms';
+            this.isHelping = false;
+            this.startWaiting();
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
     }
 }

@@ -1,48 +1,44 @@
 import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
+import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 
 export default class PortalAuthForgotPasswordController extends Controller {
     @service fetch;
-    @service notifications;
     @service intl;
 
-    /**
-     * The email variable
-     *
-     * @memberof AuthForgotPasswordController
-     */
+    /** The email the link goes to. */
     @tracked email;
 
-    /**
-     * Indicator if request has been sent.
-     *
-     * @memberof AuthForgotPasswordController
-     */
+    /** Why the customer is here: `reset` (the courier reset passwords) or `expired` (an old link). */
+    @tracked reason = null;
+
+    /** Whether the link was sent. */
     @tracked isSent = false;
 
-    /**
-     * Query parameters.
-     *
-     * @memberof AuthForgotPasswordController
-     */
-    queryParams = ['email'];
+    /** Why sending failed, under the field. */
+    @tracked error = null;
 
-    /**
-     * Sends a secure magic reset link to the user provided email.
-     *
-     * @memberof AuthForgotPasswordController
-     */
-    @task *sendSecureLink(event) {
-        event.preventDefault();
+    queryParams = ['email', 'reason'];
+
+    /** Sends a link to choose a new password. */
+    @task({ drop: true }) *sendSecureLink(event) {
+        event?.preventDefault?.();
+        this.error = null;
 
         try {
-            yield this.fetch.post('auth/get-magic-reset-link', { email: this.email });
-            this.notifications.success(this.intl.t('auth.forgot-password.success-message'));
+            // The portal's own endpoint: its email links to the portal's reset page, not the console's.
+            yield this.fetch.post('auth/forgot-password', { email: this.email }, { namespace: 'customer-portal/int/v1' });
             this.isSent = true;
+            this.reason = null;
         } catch (error) {
-            this.notifications.serverError(error);
+            this.error = error?.message || this.intl.t('cp.auth.forgot.failed');
         }
+    }
+
+    @action useAnotherEmail() {
+        this.isSent = false;
+        this.email = null;
     }
 }

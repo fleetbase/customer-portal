@@ -1,20 +1,21 @@
 import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
 
+/**
+ * One order. The controller loads it, so the page shows grey lines while it waits
+ * and "We cannot find this order" when the API says no, and it refreshes the order
+ * every 30 seconds while it is on the way.
+ */
 export default class PortalOrdersDetailsRoute extends Route {
-    @service customerPortalOrderActions;
-
-    async model({ id }) {
-        const order = await this.customerPortalOrderActions.loadOrder.perform(id);
-        return { order };
+    model({ id }) {
+        return { id };
     }
 
     setupController(controller, model) {
         super.setupController(controller, model);
-        this.controllerFor('portal.orders').setSelectedOrder(model.order);
+        controller.open(model.id);
     }
 
-    resetController() {
-        this.controllerFor('portal.orders').clearSelectedOrder();
+    resetController(controller) {
+        controller.close();
     }
 }

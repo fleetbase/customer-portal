@@ -5,7 +5,9 @@ namespace Fleetbase\CustomerPortal\Http\Controllers\Internal\v1;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Http\Requests\TwoFaValidationRequest;
 use Fleetbase\Models\User;
+use Fleetbase\Models\VerificationCode;
 use Fleetbase\Support\TwoFactorAuth;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -38,13 +40,15 @@ class TwoFaController extends Controller
         $identity    = $request->input('identity');
         $clientToken = $request->input('clientToken');
 
-        $this->resolveCustomerByIdentity($identity);
+        $user = $this->resolveCustomerByIdentity($identity);
 
         try {
             $validClientToken = TwoFactorAuth::getClientSessionTokenFromTwoFaSession($token, $identity, $clientToken);
 
             return response()->json([
                 'clientToken' => $validClientToken,
+                'method'      => $this->challengeMethod($identity, $validClientToken),
+                'channels'    => $this->channels($user),
                 'expired'     => false,
             ]);
         } catch (\Exception $e) {
@@ -100,13 +104,32 @@ class TwoFaController extends Controller
         $identity = $request->input('identity');
         $token    = $request->input('token');
 
-        $this->resolveCustomerByIdentity($identity);
+        $user   = $this->resolveCustomerByIdentity($identity);
+        $method = $request->input('method');
 
         try {
+            // A chosen channel (email or text) sends the code there, whatever the account's default.
+            if (in_array($method, ['email', 'sms'], true)) {
+                if (!TwoFactorAuth::validateSessionToken((string) $token, $identity)) {
+                    throw new \Exception('2FA session is invalid.');
+                }
+
+                $verificationCode = $this->sendCodeBy($user, $method);
+                $clientToken      = TwoFactorAuth::createClientSessionToken($verificationCode);
+
+                return response()->json([
+                    'clientToken' => $clientToken,
+                    'method'      => $method,
+                    'channels'    => $this->channels($user),
+                ]);
+            }
+
             $clientToken = TwoFactorAuth::resendCode($identity, $token);
 
             return response()->json([
                 'clientToken' => $clientToken,
+                'method'      => $this->challengeMethod($identity, $clientToken),
+                'channels'    => $this->channels($user),
             ]);
         } catch (\Exception $e) {
             return response()->error($e->getMessage());
@@ -132,6 +155,59 @@ class TwoFaController extends Controller
         } catch (\Exception $e) {
             return response()->json(['ok' => false]);
         }
+    }
+
+    /**
+     * How the code of a client token reaches the customer, so the page can say where to look.
+     * Null on a core-api from before authenticator apps, where every code is sent.
+     */
+    /**
+     * Where a code can go, masked: the screen offers the other one as "Get the code another way".
+     */
+    protected function channels(User $user): array
+    {
+        $channels = [];
+        if ($user->email) {
+            [$local, $domain] = array_pad(explode('@', $user->email, 2), 2, '');
+            $channels[]       = ['method' => 'email', 'to' => mb_substr($local, 0, 1) . '•••@' . $domain];
+        }
+        if ($user->phone) {
+            $channels[] = ['method' => 'sms', 'to' => '•••• ' . substr(preg_replace('/\D/', '', $user->phone), -4)];
+        }
+        if (TwoFactorAuth::usesAuthenticatorApp($user)) {
+            $channels[] = ['method' => 'authenticator_app', 'to' => null];
+        }
+
+        return $channels;
+    }
+
+    protected function sendCodeBy(User $user, string $method): VerificationCode
+    {
+        $expiresAfter    = Carbon::now()->addSeconds(61);
+        $messageCallback = fn ($verificationCode) => $verificationCode->code . ' is your ' . config('app.name') . ' 2FA Code';
+
+        if ($method === 'sms') {
+            if (!$user->phone) {
+                throw new \Exception('No phone number to send 2FA code to.');
+            }
+
+            return VerificationCode::generateSmsVerificationFor($user, '2fa', ['messageCallback' => $messageCallback, 'expiresAfter' => $expiresAfter]);
+        }
+
+        if (!$user->email) {
+            throw new \Exception('No email to send 2FA code to.');
+        }
+
+        return VerificationCode::generateEmailVerificationFor($user, '2fa', [
+            'subject'      => $messageCallback,
+            'content'      => fn ($verificationCode) => 'Your two-factor authentication code is: ' . $verificationCode->code,
+            'expiresAfter' => $expiresAfter,
+        ]);
+    }
+
+    protected function challengeMethod(string $identity, string $clientToken): ?string
+    {
+        return method_exists(TwoFactorAuth::class, 'getChallengeMethod') ? TwoFactorAuth::getChallengeMethod($identity, $clientToken) : null;
     }
 
     protected function resolveCustomerByIdentity(?string $identity): User

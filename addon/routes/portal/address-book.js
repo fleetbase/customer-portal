@@ -1,14 +1,15 @@
 import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
 
+/** The places load in the page, so the frame and a loading state show straight away. */
 export default class PortalAddressBookRoute extends Route {
-    @service fetch;
+    setupController(controller) {
+        super.setupController(...arguments);
+        controller.load.perform();
+    }
 
-    async model() {
-        try {
-            return await this.fetch.get('address-book', {}, { namespace: 'customer-portal/int/v1' });
-        } catch {
-            return { places: [], contacts: [] };
+    resetController(controller, isExiting) {
+        if (isExiting) {
+            controller.setProperties({ query: '', editing: null, deleting: null });
         }
     }
 }

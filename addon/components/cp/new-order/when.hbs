@@ -1,0 +1,54 @@
+<div class="cp-stack" data-test-cp-new-order-when>
+    {{#if @wizard.showMissingFields}}
+        {{#unless @wizard.customFieldsValid}}
+            <Cp::Note @tone="critical" @title={{t "cp.new-order.when.missing-title"}} @text={{this.missingNames}} />
+        {{/unless}}
+    {{/if}}
+
+    <div class="cp-seg" role="group" aria-label={{t "cp.new-order.when.label"}}>
+        <button type="button" aria-pressed={{if this.isLater "false" "true"}} {{on "click" this.asap}} data-test-cp-new-order-asap>{{t "cp.new-order.when.asap"}}</button>
+        <button type="button" aria-pressed={{if this.isLater "true" "false"}} {{on "click" this.later}} data-test-cp-new-order-later>{{t "cp.new-order.when.later"}}</button>
+    </div>
+    {{#if this.isLater}}
+        <div class="cp-g2">
+            <div class="cp-field">
+                <label for={{this.ids.day}}>{{t "cp.new-order.when.day"}}</label>
+                <span class="cp-input"><FaIcon @icon="calendar" /><input id={{this.ids.day}} type="date" min={{this.today}} value={{this.day}} {{on "change" this.setDay}} /></span>
+            </div>
+            <div class="cp-field">
+                <label for={{this.ids.time}}>{{t "cp.new-order.when.time"}}</label>
+                <span class="cp-input"><FaIcon @icon="clock" /><input id={{this.ids.time}} type="time" step="900" value={{this.time}} {{on "change" this.setTime}} /></span>
+            </div>
+        </div>
+    {{/if}}
+
+    <div class="cp-card">
+        <Cp::Toggle @label={{t "cp.new-order.when.pod"}} @help={{t "cp.new-order.when.pod-help"}} @checked={{@wizard.draft.podRequired}} @onChange={{@wizard.togglePod}} />
+        {{#if @wizard.draft.podRequired}}
+            <div class="cp-seg" role="group" aria-label={{t "cp.new-order.when.pod-kind"}}>
+                {{#each this.podMethods as |method|}}
+                    <button type="button" aria-pressed={{if (eq method.value @wizard.draft.podMethod) "true" "false"}} {{on "click" (fn @wizard.setPodMethod method.value)}}>{{method.label}}</button>
+                {{/each}}
+            </div>
+        {{/if}}
+    </div>
+
+    {{#each this.groups as |group|}}
+        <div class="cp-card cp-no-custom" data-test-cp-new-order-custom-group>
+            <h2>{{or group.name (t "cp.new-order.when.extra")}}</h2>
+            {{#each group.customFields as |customField|}}
+                <div class="cp-no-custom-field {{if (in-array customField.id this.missingIds) 'is-missing'}}">
+                    <CustomField::Input @customField={{customField}} @subject={{@wizard.draft.orderConfig}} @onChange={{@wizard.setCustomField}} />
+                    {{#if (in-array customField.id this.missingIds)}}
+                        <small class="cp-no-error">{{t "cp.new-order.when.fill-in"}}</small>
+                    {{/if}}
+                </div>
+            {{/each}}
+        </div>
+    {{/each}}
+
+    <div class="cp-field">
+        <label for={{this.ids.notes}}>{{t "cp.new-order.when.notes"}} <em>{{t "cp.common.optional"}}</em></label>
+        <textarea id={{this.ids.notes}} class="cp-textarea" placeholder={{t "cp.new-order.when.notes-placeholder"}} {{on "input" @wizard.setNotes}}>{{@wizard.draft.notes}}</textarea>
+    </div>
+</div>
