@@ -78,6 +78,7 @@ class CustomerPortalServiceProvider extends CoreServiceProvider
      */
     public function boot()
     {
+        \Fleetbase\CustomerPortal\Support\CustomerPortalMailPreviews::register();
         $this->registerObservers();
         $this->registerCommands();
         $this->registerCustomerNotifications();
